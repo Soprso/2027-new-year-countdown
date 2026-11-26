@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">2027 New Year Countdown</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_back">Back</string>
+
+    <!-- Home -->
+    <string name="home_heading_coming">New Year is coming</string>
+    <string name="home_heading_here">New Year is here!</string>
+    <string name="home_eyebrow">COUNTDOWN TO</string>
+    <string name="home_january_first">JANUARY 1, %1$d</string>
+    <string name="home_subtitle">A brand-new year, a brand-new beginning</string>
+    <string name="unit_days">Days</string>
+    <string name="unit_hours">Hours</string>
+    <string name="unit_minutes">Minutes</string>
+    <string name="unit_seconds">Seconds</string>
+    <string name="time_remaining">TIME REMAINING</string>
+    <string name="celebration_title">HAPPY NEW YEAR</string>
+    <string name="celebration_message">May the year ahead bring you joy, love, and endless sparkle.</string>
+    <string name="celebration_badge">The wait is over</string>
+    <string name="postcards_title">Postcard Collection</string>
+    <string name="postcards_subtitle">Tap a card to personalize and share</string>
+    <string name="postcards_count_free">%1$d free</string>
+    <string name="postcards_count_locked">%1$d to unlock</string>
+    <string name="postcard_free_badge">FREE</string>
+    <string name="postcard_unlock_badge">Unlock</string>
+    <string name="postcard_locked_content_description">Locked postcard %1$d. Watch a short ad to unlock.</string>
+    <string name="postcard_free_content_description">Free postcard %1$d</string>
+    <string name="postcard_unlocked_content_description">Unlocked postcard %1$d</string>
+    <string name="music_toggle_description">Background music</string>
+    <string name="music_on">Music on</string>
+    <string name="music_off">Music off</string>
+    <string name="postcards_empty">Your postcards will appear here soon.</string>
+
+    <!-- Unlock flow -->
+    <string name="unlock_sheet_title">Unlock this postcard</string>
+    <string name="unlock_sheet_body">Watch a short rewarded ad to add this postcard to your collection forever. Unlocks are saved on this device.</string>
+    <string name="unlock_sheet_loading">Preparing a short ad…</string>
+    <string name="unlock_sheet_ready">Your ad is ready.</string>
+    <string name="unlock_sheet_error">The ad could not be loaded. Please check your connection and try again.</string>
+    <string name="unlock_watch_ad">Watch ad &amp; unlock</string>
+    <string name="unlock_retry">Try again</string>
+    <string name="unlock_later">Maybe later</string>
+    <string name="unlock_success">Postcard unlocked</string>
+    <string name="unlock_granted">Unlocked</string>
+    <string name="unlock_error">Could not unlock the postcard. Please try again.</string>
+    <string name="ad_unavailable">The ad is not ready yet. Please try again.</string>
+
+    <!-- Postcard viewer -->
+    <string name="postcard_title">Postcard</string>
+    <string name="postcard_number">POSTCARD %1$s</string>
+    <string name="postcard_preview_description">Postcard preview</string>
+    <string name="message_label">Your message</string>
+    <string name="message_placeholder">Write your New Year wishes…</string>
+    <string name="message_hint">Optional · up to 80 characters</string>
+    <string name="message_counter">%1$d / 80</string>
+    <string name="message_recommended">Aim for 60–80 characters for a beautiful fit.</string>
+    <string name="font_label">Font style</string>
+    <string name="color_label">Text color</string>
+    <string name="download_button">Download postcard</string>
+    <string name="downloading">Saving…</string>
+    <string name="download_success">Saved to Pictures/NewYear2027</string>
+    <string name="download_error">Could not save the postcard. Please try again.</string>
+    <string name="preview_rendering">Updating preview…</string>
+    <string name="postcard_locked_title">This postcard is locked</string>
+    <string name="postcard_locked_body">Return to the collection and watch a short rewarded ad to unlock this postcard.</string>
+    <string name="postcard_unlock_button">Unlock postcard</string>
+    <string name="postcard_not_found">This postcard could not be found.</string>
+    <string name="postcard_load_error">Unable to load the postcard image.</string>
+    <string name="back_to_collection">Back to collection</string>
+    <string name="retry">Retry</string>
+    <string name="live_preview">LIVE PREVIEW</string>
+    <string name="postcard_unlocked_badge">UNLOCKED</string>
+    <string name="font_elegant_serif">Elegant Serif</string>
+    <string name="font_modern_sans">Modern Sans</string>
+    <string name="font_handwritten">Handwritten</string>
+    <string name="font_playful">Playful</string>
+    <string name="font_classic">Classic</string>
+    <string name="color_white">White</string>
+    <string name="color_black">Black</string>
+    <string name="color_gold">Gold</string>
+    <string name="color_champagne">Champagne</string>
+    <string name="color_red">Red</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_deep_blue">Deep Blue</string>
+    <string name="color_custom">Custom</string>
+    <string name="custom_color_title">Choose a color</string>
+    <string name="custom_color_apply">Apply</string>
+    <string name="custom_color_cancel">Cancel</string>
+    <string name="custom_color_hue">Hue</string>
+    <string name="custom_color_saturation">Saturation</string>
+    <string name="custom_color_brightness">Brightness</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Make the celebration yours</string>
+    <string name="settings_audio_title">Sound</string>
+    <string name="settings_music_title">Background music</string>
+    <string name="settings_music_subtitle">A festive loop, playing softly</string>
+    <string name="settings_privacy_title">Privacy &amp; ads</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_privacy_policy_subtitle">How this app handles your data</string>
+    <string name="settings_ad_privacy">Ad privacy settings</string>
+    <string name="settings_ad_privacy_subtitle">Manage your advertising consent choices</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_row">About this app</string>
+    <string name="settings_about_row_subtitle">Version, story, and legal information</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_footer">Made with sparkle for your New Year</string>
+    <string name="settings_offline_note">The countdown, music, and postcards work fully offline.</string>
+    <string name="settings_browser_missing">No browser app found to open this link.</string>
+    <string name="settings_ad_privacy_unavailable">Ad privacy options are not available right now.</string>
+
+    <!-- About -->
+    <string name="about_title">About this app</string>
+    <string name="about_description">2027 New Year Countdown is your little companion for celebrating the arrival of a brand-new year. Enjoy a beautiful live countdown, relaxing snowfall animations, festive background music, and a collection of specially designed New Year greeting cards. Personalize your favorite postcards with your own messages, choose beautiful fonts and colors, and share your New Year wishes with the people you love.\n\nWhether you are counting down the final seconds of the year or creating a heartfelt greeting for someone special, this app makes every New Year moment memorable.</string>
+    <string name="about_copyright">© 2026 Shadow Studio Labs. All rights reserved.</string>
+    <string name="about_privacy_link">Privacy policy</string>
+    <string name="about_logo_description">2027 New Year Countdown logo</string>
+    <string name="about_made_with">Made with care. No accounts. No tracking. No uploads.</string>
+
+    <!-- Accessibility / misc -->
+    <string name="cd_seconds_remaining">%1$d seconds remaining</string>
+    <string name="cd_countdown">Countdown to the new year: %1$d days, %2$d hours, %3$d minutes, %4$d seconds</string>
+    <string name="cd_snowfall">Snowfall animation</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_preview">Live postcard preview</string>
+    <string name="cd_music_playing">Background music is on</string>
+    <string name="cd_music_paused">Background music is off</string>
+</resources>
