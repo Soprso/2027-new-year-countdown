@@ -44,7 +44,9 @@ private data class SnowParticle(
 fun SnowfallEffect(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    particleCount: Int = 88
+    particleCount: Int = 88,
+    flakeColor: Color = Color.White,
+    accentColor: Color = Gold
 ) {
     val particles = remember(particleCount) { createParticles(particleCount) }
     var timeSeconds by remember { mutableDoubleStateOf(0.0) }
@@ -65,11 +67,16 @@ fun SnowfallEffect(
 
     Canvas(modifier.fillMaxSize()) {
         val t = timeSeconds
-        drawSnow(particles, t)
+        drawSnow(particles, t, flakeColor, accentColor)
     }
 }
 
-private fun DrawScope.drawSnow(particles: List<SnowParticle>, t: Double) {
+private fun DrawScope.drawSnow(
+    particles: List<SnowParticle>,
+    t: Double,
+    flakeColor: Color,
+    accentColor: Color
+) {
     val height = size.height + 60f
     val width = size.width
     particles.forEach { particle ->
@@ -84,16 +91,16 @@ private fun DrawScope.drawSnow(particles: List<SnowParticle>, t: Double) {
 
         if (particle.gold && radius > 1.2f) {
             drawCircle(
-                color = Gold.copy(alpha = alpha * 0.16f),
+                color = accentColor.copy(alpha = alpha * 0.16f),
                 radius = radius * 3.2f,
                 center = Offset(x, y)
             )
         }
         drawCircle(
             color = if (particle.gold) {
-                Gold.copy(alpha = alpha)
+                accentColor.copy(alpha = alpha)
             } else {
-                Color.White.copy(alpha = alpha)
+                flakeColor.copy(alpha = alpha)
             },
             radius = radius,
             center = Offset(x, y)

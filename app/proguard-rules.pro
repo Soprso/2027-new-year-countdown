@@ -25,3 +25,19 @@
 # optional mediation adapters that are not bundled with this app.
 -dontwarn com.google.android.gms.ads.**
 -dontwarn com.google.android.ump.**
+
+# ---------------------------------------------------------------------------
+# AndroidX WorkManager + Room database.
+# WorkManager uses a Room database. Room loads the generated implementation
+# class (WorkDatabase_Impl) and its entity/type-converter classes by name via
+# reflection, so R8 shrinks them away and androidx.startup.InitializationProvider
+# crashes on launch in release builds. Keep them explicitly by name.
+# ---------------------------------------------------------------------------
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keepnames class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class androidx.work.impl.model.** { *; }
+-keepnames class androidx.work.impl.model.** { *; }
+-keep class androidx.room.RoomDatabase { *; }
+-keepnames class androidx.room.RoomDatabase { *; }
+-dontwarn androidx.work.**
+-dontwarn androidx.room.**

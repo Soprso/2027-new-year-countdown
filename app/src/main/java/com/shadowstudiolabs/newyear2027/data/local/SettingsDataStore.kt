@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.shadowstudiolabs.newyear2027.data.model.AppSettings
 import com.shadowstudiolabs.newyear2027.data.model.PostcardPolicy
+import com.shadowstudiolabs.newyear2027.domain.AppTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -30,6 +31,7 @@ class SettingsDataStore(private val context: Context) {
     private object Keys {
         val MUSIC_ENABLED = booleanPreferencesKey("music_enabled")
         val UNLOCKED_CARDS = stringSetPreferencesKey("unlocked_cards")
+        val THEME = androidx.datastore.preferences.core.stringPreferencesKey("selected_theme")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data
@@ -41,12 +43,17 @@ class SettingsDataStore(private val context: Context) {
                 musicEnabled = preferences[Keys.MUSIC_ENABLED] ?: true,
                 unlockedCardIds = (preferences[Keys.UNLOCKED_CARDS] ?: emptySet())
                     .mapNotNull(PostcardPolicy::sanitizeId)
-                    .toSet()
+                    .toSet(),
+                theme = AppTheme.fromKey(preferences[Keys.THEME])
             )
         }
 
     suspend fun setMusicEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.MUSIC_ENABLED] = enabled }
+    }
+
+    suspend fun setTheme(theme: AppTheme) {
+        context.settingsDataStore.edit { it[Keys.THEME] = theme.storageKey }
     }
 
     suspend fun unlockCard(cardId: String) {

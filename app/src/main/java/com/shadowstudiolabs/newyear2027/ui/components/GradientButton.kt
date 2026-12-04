@@ -3,12 +3,14 @@ package com.shadowstudiolabs.newyear2027.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,15 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.shadowstudiolabs.newyear2027.core.theme.GoldButtonBrush
-import com.shadowstudiolabs.newyear2027.core.theme.Midnight
+import com.shadowstudiolabs.newyear2027.core.theme.LocalAppThemePalette
 
 @Composable
 fun GradientButton(
@@ -44,6 +44,7 @@ fun GradientButton(
     enabled: Boolean = true,
     loading: Boolean = false
 ) {
+    val palette = LocalAppThemePalette.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -62,7 +63,12 @@ fun GradientButton(
             }
             .height(56.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(GoldButtonBrush)
+            .background(palette.buttonBrush)
+            .border(
+                width = palette.buttonBorderWidth,
+                brush = palette.buttonBorderBrush,
+                shape = RoundedCornerShape(18.dp)
+            )
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -70,33 +76,43 @@ fun GradientButton(
                 onClick = onClick
             )
             .semantics { if (!enabled) disabled() }
-            .padding(horizontal = 22.dp),
-        contentAlignment = Alignment.Center
     ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = Midnight,
-                strokeWidth = 2.2.dp
-            )
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = Midnight,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(9.dp))
-                }
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Midnight,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
+        DiagonalShine(
+            color = palette.accentSoft.copy(alpha = 0.16f),
+            modifier = Modifier.matchParentSize(),
+            bandCenter = 0.38f
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 22.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    color = palette.buttonContent,
+                    strokeWidth = 2.2.dp
                 )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (icon != null) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = palette.buttonContent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(9.dp))
+                    }
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.buttonContent,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
@@ -110,6 +126,7 @@ fun OutlineGlassButton(
     icon: ImageVector? = null,
     enabled: Boolean = true
 ) {
+    val palette = LocalAppThemePalette.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -127,7 +144,8 @@ fun OutlineGlassButton(
             .fillMaxWidth()
             .height(52.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.05f))
+            .background(palette.cardBrush)
+            .border(1.dp, palette.cardBorderBrush, RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -142,7 +160,7 @@ fun OutlineGlassButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Color(0xFFE9C77B),
+                    tint = palette.accent,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(8.dp))
@@ -150,7 +168,7 @@ fun OutlineGlassButton(
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleSmall,
-                color = Color(0xFFE9C77B)
+                color = palette.accent
             )
         }
     }

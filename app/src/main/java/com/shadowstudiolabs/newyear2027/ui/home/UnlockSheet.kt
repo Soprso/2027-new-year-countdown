@@ -38,14 +38,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shadowstudiolabs.newyear2027.R
+import com.shadowstudiolabs.newyear2027.core.theme.LocalAppThemePalette
 import com.shadowstudiolabs.newyear2027.ads.RewardedAdStatus
-import com.shadowstudiolabs.newyear2027.core.theme.Gold
-import com.shadowstudiolabs.newyear2027.core.theme.GoldButtonBrush
-import com.shadowstudiolabs.newyear2027.core.theme.Midnight
-import com.shadowstudiolabs.newyear2027.core.theme.MidnightDeep
-import com.shadowstudiolabs.newyear2027.core.theme.MutedLavender
-import com.shadowstudiolabs.newyear2027.core.theme.Pearl
-import com.shadowstudiolabs.newyear2027.core.theme.PinkGlow
 import com.shadowstudiolabs.newyear2027.data.model.Postcard
 import com.shadowstudiolabs.newyear2027.ui.components.AssetImage
 import com.shadowstudiolabs.newyear2027.ui.components.GoldLoadingIndicator
@@ -60,6 +54,7 @@ fun UnlockSheet(
     onWatchAd: () -> Unit,
     onRetry: () -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -74,7 +69,7 @@ fun UnlockSheet(
                     .width(42.dp)
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(Gold.copy(alpha = 0.40f))
+                    .background(palette.accent.copy(alpha = 0.40f))
             )
         }
     ) {
@@ -84,7 +79,7 @@ fun UnlockSheet(
                 .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color(0xFF19143B), MidnightDeep)
+                        colors = listOf(palette.navSurface, palette.navSurface)
                     )
                 )
                 .navigationBarsPadding()
@@ -100,7 +95,7 @@ fun UnlockSheet(
                         .width(76.dp)
                         .height(101.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, Gold.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                        .border(1.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
                 ) {
                     AssetImage(
                         assetPath = postcard.assetPath,
@@ -114,13 +109,13 @@ fun UnlockSheet(
                             .size(30.dp)
                             .clip(CircleShape)
                             .background(Color(0xB305061A))
-                            .border(1.dp, Gold.copy(alpha = 0.5f), CircleShape),
+                            .border(1.dp, palette.accent.copy(alpha = 0.5f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Lock,
                             contentDescription = null,
-                            tint = Gold,
+                            tint = palette.accent,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -132,19 +127,19 @@ fun UnlockSheet(
                     Text(
                         text = stringResource(R.string.postcard_number, postcard.displayNumber),
                         style = MaterialTheme.typography.labelSmall,
-                        color = PinkGlow
+                        color = palette.accentSecondary
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.unlock_sheet_title),
                         style = MaterialTheme.typography.headlineSmall,
-                        color = Pearl
+                        color = palette.textPrimary
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = stringResource(R.string.unlock_sheet_body),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MutedLavender
+                        color = palette.textSecondary
                     )
                 }
             }
@@ -189,7 +184,7 @@ fun UnlockSheet(
                 Text(
                     text = stringResource(R.string.unlock_later),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MutedLavender
+                    color = palette.textSecondary
                 )
             }
         }
@@ -198,12 +193,13 @@ fun UnlockSheet(
 
 @Composable
 private fun AdStatusRow(status: RewardedAdStatus) {
+    val palette = LocalAppThemePalette.current
     val (text, color) = when (status) {
-        is RewardedAdStatus.Ready -> stringResource(R.string.unlock_sheet_ready) to Gold
+        is RewardedAdStatus.Ready -> stringResource(R.string.unlock_sheet_ready) to palette.accent
         is RewardedAdStatus.Error -> stringResource(R.string.unlock_sheet_error) to Color(0xFFFF9AA8)
         RewardedAdStatus.Idle,
         RewardedAdStatus.Loading,
-        RewardedAdStatus.Showing -> stringResource(R.string.unlock_sheet_loading) to MutedLavender
+        RewardedAdStatus.Showing -> stringResource(R.string.unlock_sheet_loading) to palette.textSecondary
     }
 
     Row(
@@ -220,7 +216,7 @@ private fun AdStatusRow(status: RewardedAdStatus) {
             is RewardedAdStatus.Ready -> Icon(
                 imageVector = Icons.Rounded.CheckCircle,
                 contentDescription = null,
-                tint = Gold,
+                tint = palette.accent,
                 modifier = Modifier.size(16.dp)
             )
 

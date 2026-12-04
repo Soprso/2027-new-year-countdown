@@ -46,13 +46,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shadowstudiolabs.newyear2027.R
-import com.shadowstudiolabs.newyear2027.core.theme.GlassBorderBrush
-import com.shadowstudiolabs.newyear2027.core.theme.Gold
-import com.shadowstudiolabs.newyear2027.core.theme.GoldButtonBrush
-import com.shadowstudiolabs.newyear2027.core.theme.Midnight
-import com.shadowstudiolabs.newyear2027.core.theme.MutedLavender
-import com.shadowstudiolabs.newyear2027.core.theme.Pearl
-import com.shadowstudiolabs.newyear2027.core.theme.PinkGlow
+import com.shadowstudiolabs.newyear2027.core.theme.LocalAppThemePalette
 import com.shadowstudiolabs.newyear2027.data.model.Postcard
 import com.shadowstudiolabs.newyear2027.domain.BentoTile
 import com.shadowstudiolabs.newyear2027.ui.components.AssetImage
@@ -64,6 +58,7 @@ fun PostcardSectionHeader(
     lockedCount: Int,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalAppThemePalette.current
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Bottom
@@ -73,33 +68,33 @@ fun PostcardSectionHeader(
                 Icon(
                     imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = null,
-                    tint = Gold,
+                    tint = palette.accent,
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(Modifier.width(7.dp))
                 Text(
                     text = stringResource(R.string.postcards_title),
                     style = MaterialTheme.typography.headlineMedium,
-                    color = Pearl
+                    color = palette.textPrimary
                 )
             }
             Spacer(Modifier.size(3.dp))
             Text(
                 text = stringResource(R.string.postcards_subtitle),
                 style = MaterialTheme.typography.bodySmall,
-                color = MutedLavender
+                color = palette.textSecondary
             )
         }
 
         Column(horizontalAlignment = Alignment.End) {
             CountBadge(
                 text = stringResource(R.string.postcards_count_free, freeCount),
-                color = Gold
+                color = palette.accent
             )
             Spacer(Modifier.size(5.dp))
             CountBadge(
                 text = stringResource(R.string.postcards_count_locked, lockedCount),
-                color = PinkGlow
+                color = palette.accentSecondary
             )
             if (totalCount == 0) {
                 Spacer(Modifier.size(1.dp))
@@ -135,6 +130,7 @@ fun PostcardTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalAppThemePalette.current
     val shape = RoundedCornerShape(20.dp)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -169,8 +165,8 @@ fun PostcardTile(
             .shadow(
                 elevation = 12.dp,
                 shape = shape,
-                ambientColor = Gold.copy(alpha = 0.10f),
-                spotColor = PinkGlow.copy(alpha = 0.08f)
+                ambientColor = palette.accent.copy(alpha = 0.10f),
+                spotColor = palette.accentSecondary.copy(alpha = 0.08f)
             )
             .clip(shape)
             .clickable(
@@ -182,10 +178,10 @@ fun PostcardTile(
                 width = 1.dp,
                 brush = if (accessible && !postcard.isFree) {
                     Brush.linearGradient(
-                        listOf(Gold.copy(alpha = 0.55f), PinkGlow.copy(alpha = 0.28f))
+                        listOf(palette.accent.copy(alpha = 0.55f), palette.accentSecondary.copy(alpha = 0.28f))
                     )
                 } else {
-                    GlassBorderBrush
+                    palette.cardBorderBrush
                 },
                 shape = shape
             )
@@ -213,7 +209,7 @@ fun PostcardTile(
                         colorStops = arrayOf(
                             0.0f to Color.Transparent,
                             0.58f to Color.Transparent,
-                            1.0f to Midnight.copy(alpha = 0.82f)
+                            1.0f to palette.buttonContent.copy(alpha = 0.82f)
                         )
                     )
                 )
@@ -230,7 +226,7 @@ fun PostcardTile(
             Text(
                 text = postcard.displayNumber,
                 style = MaterialTheme.typography.labelSmall,
-                color = Pearl.copy(alpha = 0.9f)
+                color = palette.textPrimary.copy(alpha = 0.9f)
             )
         }
 
@@ -242,14 +238,14 @@ fun PostcardTile(
                         .padding(8.dp)
                         .size(29.dp)
                         .clip(CircleShape)
-                        .background(GoldButtonBrush)
+                        .background(palette.buttonBrush)
                         .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Lock,
                         contentDescription = null,
-                        tint = Midnight,
+                        tint = palette.buttonContent,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -260,21 +256,21 @@ fun PostcardTile(
                         .padding(8.dp)
                         .clip(RoundedCornerShape(50))
                         .background(Color(0xB30A0A20))
-                        .border(1.dp, Gold.copy(alpha = 0.30f), RoundedCornerShape(50))
+                        .border(1.dp, palette.accent.copy(alpha = 0.30f), RoundedCornerShape(50))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Lock,
                         contentDescription = null,
-                        tint = Gold,
+                        tint = palette.accent,
                         modifier = Modifier.size(10.dp)
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.postcard_unlock_badge),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Gold,
+                        color = palette.accent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -289,13 +285,13 @@ fun PostcardTile(
                         .size(26.dp)
                         .clip(CircleShape)
                         .background(Color(0x990A0A20))
-                        .border(1.dp, Gold.copy(alpha = 0.4f), CircleShape),
+                        .border(1.dp, palette.accent.copy(alpha = 0.4f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
-                        tint = Gold,
+                        tint = palette.accent,
                         modifier = Modifier.size(15.dp)
                     )
                 }

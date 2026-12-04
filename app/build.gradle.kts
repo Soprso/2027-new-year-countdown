@@ -48,15 +48,15 @@ android {
         applicationId = "com.shadowstudiolabs.newyear2027"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
         manifestPlaceholders["admobAppId"] = admobAppId
         buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"$productionRewardedAdUnitId\"")
-        buildConfigField("String", "PRIVACY_POLICY_URL", "\"https://YOUR-PRIVACY-POLICY-URL\"")
+        buildConfigField("String", "PRIVACY_POLICY_URL", "\"https://shadow-studio-labs.netlify.app/privacy/new-year-countdown\"")
         buildConfigField("String", "SUPPORT_EMAIL", "\"support@shadowstudiolabs.com\"")
     }
 
@@ -95,6 +95,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
         }
     }
 
@@ -141,6 +144,9 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.datastore.preferences)
+    // Explicitly resolve Fragment to a current stable version: Google Play
+    // services (play-services-basement) still requests the ancient 1.1.0.
+    implementation(libs.androidx.fragment)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

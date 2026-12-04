@@ -67,12 +67,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shadowstudiolabs.newyear2027.AppContainer
 import com.shadowstudiolabs.newyear2027.AppViewModelFactories
 import com.shadowstudiolabs.newyear2027.R
-import com.shadowstudiolabs.newyear2027.core.theme.GlassBorderBrush
-import com.shadowstudiolabs.newyear2027.core.theme.Gold
-import com.shadowstudiolabs.newyear2027.core.theme.Midnight
-import com.shadowstudiolabs.newyear2027.core.theme.MutedLavender
-import com.shadowstudiolabs.newyear2027.core.theme.Pearl
-import com.shadowstudiolabs.newyear2027.core.theme.PinkGlow
+import com.shadowstudiolabs.newyear2027.core.theme.LocalAppThemePalette
 import com.shadowstudiolabs.newyear2027.domain.MessageValidator
 import com.shadowstudiolabs.newyear2027.domain.PostcardColor
 import com.shadowstudiolabs.newyear2027.domain.PostcardFont
@@ -165,6 +160,7 @@ fun PostcardScreen(
 
 @Composable
 private fun LoadingState() {
+    val palette = LocalAppThemePalette.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -177,7 +173,7 @@ private fun LoadingState() {
             Text(
                 text = stringResource(R.string.preview_rendering),
                 style = MaterialTheme.typography.bodySmall,
-                color = MutedLavender
+                color = palette.textSecondary
             )
         }
     }
@@ -188,6 +184,7 @@ private fun ErrorState(
     onRetry: () -> Unit,
     onBack: () -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -198,7 +195,7 @@ private fun ErrorState(
             Text(
                 text = stringResource(R.string.postcard_load_error),
                 style = MaterialTheme.typography.titleMedium,
-                color = Pearl
+                color = palette.textPrimary
             )
             Spacer(Modifier.height(18.dp))
             GradientButton(
@@ -218,6 +215,7 @@ private fun ErrorState(
 
 @Composable
 private fun LockedState(onBack: () -> Unit) {
+    val palette = LocalAppThemePalette.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -229,14 +227,14 @@ private fun LockedState(onBack: () -> Unit) {
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(Gold.copy(alpha = 0.14f))
-                    .border(1.dp, Gold.copy(alpha = 0.30f), CircleShape),
+                    .background(palette.accent.copy(alpha = 0.14f))
+                    .border(1.dp, palette.accent.copy(alpha = 0.30f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Lock,
                     contentDescription = null,
-                    tint = Gold,
+                    tint = palette.accent,
                     modifier = Modifier.size(23.dp)
                 )
             }
@@ -244,13 +242,13 @@ private fun LockedState(onBack: () -> Unit) {
             Text(
                 text = stringResource(R.string.postcard_locked_title),
                 style = MaterialTheme.typography.headlineSmall,
-                color = Pearl
+                color = palette.textPrimary
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.postcard_locked_body),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedLavender
+                color = palette.textSecondary
             )
             Spacer(Modifier.height(20.dp))
             GradientButton(
@@ -272,6 +270,7 @@ private fun EditorContent(
     onCustomColorSelected: (Int) -> Unit,
     onDownload: () -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     var showColorDialog by remember { mutableStateOf(false) }
     val saving = state.saveState is SaveState.Saving
     val downloadEnabled = !saving && !state.isRendering && state.preview != null
@@ -323,7 +322,7 @@ private fun EditorContent(
                                 stringResource(R.string.message_hint)
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MutedLavender
+                            color = palette.textSecondary
                         )
                         Text(
                             text = stringResource(
@@ -332,14 +331,14 @@ private fun EditorContent(
                             ),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (state.messageLength >= MessageValidator.MAX_LENGTH) {
-                                PinkGlow
+                                palette.accentSecondary
                             } else {
-                                Gold
+                                palette.accent
                             }
                         )
                     }
                 },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Pearl),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.textPrimary),
                 minLines = 2,
                 maxLines = 4,
                 shape = RoundedCornerShape(18.dp),
@@ -347,19 +346,19 @@ private fun EditorContent(
                     capitalization = KeyboardCapitalization.Sentences
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Pearl,
-                    unfocusedTextColor = Pearl,
-                    cursorColor = Gold,
-                    focusedBorderColor = Gold.copy(alpha = 0.65f),
+                    focusedTextColor = palette.textPrimary,
+                    unfocusedTextColor = palette.textPrimary,
+                    cursorColor = palette.accent,
+                    focusedBorderColor = palette.accent.copy(alpha = 0.65f),
                     unfocusedBorderColor = Color.White.copy(alpha = 0.10f),
-                    focusedLabelColor = Gold,
-                    unfocusedLabelColor = MutedLavender,
+                    focusedLabelColor = palette.accent,
+                    unfocusedLabelColor = palette.textSecondary,
                     focusedContainerColor = Color.White.copy(alpha = 0.045f),
                     unfocusedContainerColor = Color.White.copy(alpha = 0.03f),
-                    focusedPlaceholderColor = MutedLavender.copy(alpha = 0.7f),
-                    unfocusedPlaceholderColor = MutedLavender.copy(alpha = 0.7f),
-                    focusedSupportingTextColor = MutedLavender,
-                    unfocusedSupportingTextColor = MutedLavender
+                    focusedPlaceholderColor = palette.textSecondary.copy(alpha = 0.7f),
+                    unfocusedPlaceholderColor = palette.textSecondary.copy(alpha = 0.7f),
+                    focusedSupportingTextColor = palette.textSecondary,
+                    unfocusedSupportingTextColor = palette.textSecondary
                 )
             )
         }
@@ -432,7 +431,7 @@ private fun EditorContent(
         Text(
             text = stringResource(R.string.download_success),
             style = MaterialTheme.typography.labelSmall,
-            color = MutedLavender.copy(alpha = 0.8f),
+            color = palette.textSecondary.copy(alpha = 0.8f),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
@@ -454,13 +453,14 @@ private fun EditorContent(
 
 @Composable
 private fun PostcardPreview(state: PostcardEditorState) {
+    val palette = LocalAppThemePalette.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(state.aspectRatio.coerceIn(0.4f, 2.4f))
             .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF05040F))
-            .border(1.dp, GlassBorderBrush, RoundedCornerShape(22.dp)),
+            .background(palette.fallbackGradient)
+            .border(1.dp, palette.cardBorderBrush, RoundedCornerShape(22.dp)),
         contentAlignment = Alignment.Center
     ) {
         val preview = state.preview
@@ -482,7 +482,7 @@ private fun PostcardPreview(state: PostcardEditorState) {
                 .padding(10.dp)
                 .clip(RoundedCornerShape(50))
                 .background(Color(0xB305061A))
-                .border(1.dp, Gold.copy(alpha = 0.28f), RoundedCornerShape(50))
+                .border(1.dp, palette.accent.copy(alpha = 0.28f), RoundedCornerShape(50))
                 .padding(horizontal = 9.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -490,13 +490,13 @@ private fun PostcardPreview(state: PostcardEditorState) {
                 Modifier
                     .size(4.dp)
                     .clip(CircleShape)
-                    .background(PinkGlow)
+                    .background(palette.accentSecondary)
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.live_preview),
                 style = MaterialTheme.typography.labelSmall,
-                color = Gold
+                color = palette.accent
             )
         }
 
@@ -518,10 +518,11 @@ private fun PostcardPreview(state: PostcardEditorState) {
 
 @Composable
 private fun SelectorLabel(text: String) {
+    val palette = LocalAppThemePalette.current
     Text(
         text = text.uppercase(),
         style = MaterialTheme.typography.labelMedium,
-        color = Gold.copy(alpha = 0.9f)
+        color = palette.accent.copy(alpha = 0.9f)
     )
 }
 
@@ -531,6 +532,7 @@ private fun FontChip(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(15.dp))
@@ -538,8 +540,8 @@ private fun FontChip(
                 if (selected) {
                     Brush.linearGradient(
                         listOf(
-                            Gold.copy(alpha = 0.22f),
-                            PinkGlow.copy(alpha = 0.12f)
+                            palette.accent.copy(alpha = 0.22f),
+                            palette.accentSecondary.copy(alpha = 0.12f)
                         )
                     )
                 } else {
@@ -555,7 +557,7 @@ private fun FontChip(
                 width = 1.dp,
                 brush = if (selected) {
                     Brush.linearGradient(
-                        listOf(Gold.copy(alpha = 0.8f), PinkGlow.copy(alpha = 0.5f))
+                        listOf(palette.accent.copy(alpha = 0.8f), palette.accentSecondary.copy(alpha = 0.5f))
                     )
                 } else {
                     Brush.linearGradient(
@@ -574,7 +576,7 @@ private fun FontChip(
             text = stringResource(font.labelRes),
             style = MaterialTheme.typography.titleSmall.copy(
                 fontFamily = font.composeFamily,
-                color = if (selected) Pearl else MutedLavender
+                color = if (selected) palette.textPrimary else palette.textSecondary
             )
         )
     }
@@ -587,6 +589,7 @@ private fun ColorSwatch(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     val color = Color(argb)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -602,7 +605,7 @@ private fun ColorSwatch(
                 .background(color)
                 .border(
                     width = if (selected) 2.5.dp else 1.dp,
-                    color = if (selected) Gold else Color.White.copy(alpha = 0.18f),
+                    color = if (selected) palette.accent else Color.White.copy(alpha = 0.18f),
                     shape = CircleShape
                 )
         ) {
@@ -616,7 +619,7 @@ private fun ColorSwatch(
                             if (argb == 0xFFF8F4FF.toInt() ||
                                 argb == 0xFFF6E7C6.toInt()
                             ) {
-                                Midnight
+                                palette.buttonContent
                             } else {
                                 Color.White
                             }
@@ -628,7 +631,7 @@ private fun ColorSwatch(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (selected) Gold else MutedLavender,
+            color = if (selected) palette.accent else palette.textSecondary,
             maxLines = 1
         )
     }
@@ -641,6 +644,7 @@ private fun CustomColorSwatch(
     label: String,
     onClick: () -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -655,7 +659,7 @@ private fun CustomColorSwatch(
                 .background(Color(argb))
                 .border(
                     width = if (selected) 2.5.dp else 1.dp,
-                    color = if (selected) Gold else Color.White.copy(alpha = 0.18f),
+                    color = if (selected) palette.accent else Color.White.copy(alpha = 0.18f),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -663,7 +667,7 @@ private fun CustomColorSwatch(
             Icon(
                 imageVector = Icons.Rounded.Palette,
                 contentDescription = label,
-                tint = if (selected) Midnight else Color.White.copy(alpha = 0.85f),
+                tint = if (selected) palette.buttonContent else Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -671,7 +675,7 @@ private fun CustomColorSwatch(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (selected) Gold else MutedLavender,
+            color = if (selected) palette.accent else palette.textSecondary,
             maxLines = 1
         )
     }
@@ -683,6 +687,7 @@ private fun CustomColorDialog(
     onDismiss: () -> Unit,
     onApply: (Int) -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     val initialHsv = remember(initialArgb) {
         FloatArray(3).also { android.graphics.Color.colorToHSV(initialArgb, it) }
     }
@@ -693,13 +698,13 @@ private fun CustomColorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF171334),
+        containerColor = palette.navSurface,
         shape = RoundedCornerShape(26.dp),
         title = {
             Text(
                 text = stringResource(R.string.custom_color_title),
                 style = MaterialTheme.typography.headlineSmall,
-                color = Pearl
+                color = palette.textPrimary
             )
         },
         text = {
@@ -720,7 +725,7 @@ private fun CustomColorDialog(
                     Text(
                         text = "#${Integer.toHexString(preview.toArgb()).uppercase().takeLast(6)}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (brightness > 0.55f) Midnight else Color.White
+                        color = if (brightness > 0.55f) palette.buttonContent else Color.White
                     )
                 }
 
@@ -751,7 +756,7 @@ private fun CustomColorDialog(
                 Text(
                     text = stringResource(R.string.custom_color_apply),
                     style = MaterialTheme.typography.labelLarge,
-                    color = Gold
+                    color = palette.accent
                 )
             }
         },
@@ -760,7 +765,7 @@ private fun CustomColorDialog(
                 Text(
                     text = stringResource(R.string.custom_color_cancel),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MutedLavender
+                    color = palette.textSecondary
                 )
             }
         }
@@ -774,6 +779,7 @@ private fun ColorSlider(
     range: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -782,7 +788,7 @@ private fun ColorSlider(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
-                color = MutedLavender
+                color = palette.textSecondary
             )
             Text(
                 text = if (range.endInclusive > 1f) {
@@ -791,7 +797,7 @@ private fun ColorSlider(
                     "${(value * 100).toInt()}%"
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = Gold
+                color = palette.accent
             )
         }
         Slider(
@@ -799,8 +805,8 @@ private fun ColorSlider(
             onValueChange = onValueChange,
             valueRange = range,
             colors = SliderDefaults.colors(
-                thumbColor = Gold,
-                activeTrackColor = Gold,
+                thumbColor = palette.accent,
+                activeTrackColor = palette.accent,
                 inactiveTrackColor = Color.White.copy(alpha = 0.12f)
             )
         )

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.shadowstudiolabs.newyear2027.ads.ConsentManager
 import com.shadowstudiolabs.newyear2027.data.local.SettingsDataStore
 import com.shadowstudiolabs.newyear2027.data.model.AppSettings
+import com.shadowstudiolabs.newyear2027.domain.AppTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -22,5 +23,9 @@ class SettingsViewModel(
 
     fun setMusicEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.setMusicEnabled(enabled) }
+    }
+
+    fun setTheme(theme: AppTheme) {
+        viewModelScope.launch { settingsDataStore.setTheme(theme) }
     }
 }

@@ -6,9 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shadowstudiolabs.newyear2027.core.navigation.AppNavigation
 import com.shadowstudiolabs.newyear2027.core.theme.NewYearTheme
+import com.shadowstudiolabs.newyear2027.domain.AppTheme
+import kotlinx.coroutines.flow.map
 
 class MainActivity : ComponentActivity() {
 
@@ -26,7 +30,10 @@ class MainActivity : ComponentActivity() {
         container.musicManager.startSession()
 
         setContent {
-            NewYearTheme {
+            val selectedTheme by container.settingsDataStore.settings
+                .map { it.theme }
+                .collectAsStateWithLifecycle(initialValue = AppTheme.DEFAULT)
+            NewYearTheme(theme = selectedTheme) {
                 AppNavigation(container = container)
             }
         }

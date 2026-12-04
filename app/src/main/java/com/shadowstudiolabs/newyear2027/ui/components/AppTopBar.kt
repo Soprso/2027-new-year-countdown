@@ -26,9 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shadowstudiolabs.newyear2027.R
-import com.shadowstudiolabs.newyear2027.core.theme.GlassBorderBrush
-import com.shadowstudiolabs.newyear2027.core.theme.GlassBrush
-import com.shadowstudiolabs.newyear2027.core.theme.Pearl
+import com.shadowstudiolabs.newyear2027.core.theme.LocalAppThemePalette
 
 @Composable
 fun ScreenTopBar(
@@ -36,6 +34,7 @@ fun ScreenTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    val palette = LocalAppThemePalette.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -49,15 +48,15 @@ fun ScreenTopBar(
                     .align(Alignment.CenterStart)
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(GlassBrush)
-                    .border(1.dp, GlassBorderBrush, CircleShape)
+                    .background(palette.cardBrush)
+                    .border(1.dp, palette.cardBorderBrush, CircleShape)
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.nav_back),
-                    tint = Pearl,
+                    tint = palette.textPrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -66,7 +65,7 @@ fun ScreenTopBar(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = Pearl,
+            color = palette.textPrimary,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.Center)

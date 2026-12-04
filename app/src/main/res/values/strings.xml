@@ -4,7 +4,9 @@
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
+    <string name="nav_games">Games</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_wallpapers">Wallpapers</string>
     <string name="nav_back">Back</string>
 
     <!-- Home -->
@@ -94,9 +96,116 @@
     <string name="custom_color_saturation">Saturation</string>
     <string name="custom_color_brightness">Brightness</string>
 
+    <!-- Games -->
+    <string name="games_title">Games</string>
+    <string name="games_subtitle">A little extra sparkle for the party</string>
+    <string name="games_section_playable">Play Now</string>
+    <string name="games_badge_play">PLAY</string>
+    <string name="games_hero_icon_description">Game controller</string>
+    <string name="balloon_pop_title">Balloon Pop</string>
+    <string name="balloon_pop_card_subtitle">Pop colorful balloons before time runs out!</string>
+    <string name="balloon_pop_subtitle">Pop the celebration!</string>
+    <string name="balloon_pop_description">Tap as many balloons as you can in 30 seconds.</string>
+    <string name="balloon_pop_play">Play</string>
+    <string name="balloon_pop_score">Score</string>
+    <string name="balloon_pop_high_score">High Score</string>
+    <string name="balloon_pop_time">Time</string>
+    <string name="balloon_pop_game_over">Time’s up!</string>
+    <string name="balloon_pop_final_score">Final score</string>
+    <string name="balloon_pop_play_again">Play again</string>
+    <string name="balloon_pop_back">Back to games</string>
+    <string name="balloon_badges_button">Badges</string>
+    <string name="balloon_badges_title">Balloon Badges</string>
+    <string name="balloon_badges_subtitle">Collect every rank in the celebration</string>
+    <string name="balloon_badge_requirement">Reach %1$d points</string>
+    <string name="balloon_badge_unlocked">BADGE UNLOCKED</string>
+    <string name="balloon_badge_hitter">Balloon Hitter</string>
+    <string name="balloon_badge_smasher">Balloon Smasher</string>
+    <string name="balloon_badge_master">Balloon Master</string>
+    <string name="balloon_badge_lord">Balloon Lord</string>
+    <string name="balloon_badge_god">Balloon God</string>
+    <string name="jumbled_word_title">Jumbled Word</string>
+    <string name="jumbled_word_card_subtitle">Unscramble 50 festive words, level by level</string>
+    <string name="jumbled_word_level">LEVEL %1$d / %2$d</string>
+    <string name="jumbled_word_placeholder">Enter the correct word…</string>
+    <string name="jumbled_word_check">Check</string>
+    <string name="jumbled_word_correct">Correct! %1$s</string>
+    <string name="jumbled_word_success_title">Excellent!</string>
+    <string name="jumbled_word_level_done">+1 Level</string>
+    <string name="jumbled_word_incorrect">Not quite! Try again.</string>
+    <string name="jumbled_word_congrats">All 50 unscrambled!</string>
+    <string name="jumbled_word_complete_body">You cracked every festive word, from the short ones to the trickiest. Well played.</string>
+    <string name="jumbled_word_play_again">Play again</string>
+    <string name="jumbled_word_back">Back to games</string>
+    <string name="santa_run_title">Santa Run</string>
+    <string name="santa_run_card_subtitle">Run through the snow and leap over festive obstacles</string>
+    <string name="santa_run_subtitle">Santa’s snowy dash</string>
+    <string name="santa_run_instruction">Tap to jump over obstacles!</string>
+    <string name="santa_run_play">Play</string>
+    <string name="santa_run_score">Score %1$d</string>
+    <string name="santa_run_best">Best score: %1$d</string>
+    <string name="santa_run_game_over">Game over</string>
+    <string name="santa_run_final_score">Final score: %1$d</string>
+    <string name="santa_run_play_again">Play again</string>
+    <string name="santa_run_back">Back to games</string>
+    <string name="santa_run_santa_description">Santa ready to run</string>
+    <string name="santa_run_pause">Pause</string>
+    <string name="santa_run_paused">Paused</string>
+    <string name="santa_run_resume">Resume</string>
+    <string name="santa_run_new_record">New record!</string>
+
+    <!-- Santa Run scene unlock -->
+    <string name="santa_scene_unlock_title">Unlock this scene</string>
+    <string name="santa_scene_unlock_body">Watch a short rewarded ad to unlock %1$s forever. The unlock is saved on this device.</string>
+    <string name="santa_scene_unlock_label">Unlock</string>
+    <string name="santa_scene_unlock_success">Scene unlocked!</string>
+
+    <!-- Santa Run achievements / ranks -->
+    <string name="santa_rank_title">Achievements</string>
+    <string name="santa_rank_current">Current Rank</string>
+    <string name="santa_rank_unranked">Unranked</string>
+    <string name="santa_rank_unranked_desc">Reach 10 points to earn your first rank</string>
+    <string name="santa_rank_best_score">Personal Best</string>
+    <string name="santa_rank_next">Next Rank</string>
+    <string name="santa_rank_points_needed">%1$d more points needed</string>
+    <string name="santa_rank_max_reached">Maximum rank achieved!</string>
+    <string name="santa_rank_all_unlocked">All ranks unlocked</string>
+    <string name="santa_rank_unlocked">UNLOCKED</string>
+    <string name="santa_rank_locked">LOCKED</string>
+    <string name="santa_rank_unlocked_desc">Tap to view all ranks</string>
+    <string name="santa_rank_up_title">Rank Up!</string>
+    <string name="santa_rank_up_subtitle">You reached %1$s</string>
+
+    <!-- Rank names (for display) -->
+    <string name="santa_rank_newbie">Newbie</string>
+    <string name="santa_rank_explorer">Explorer</string>
+    <string name="santa_rank_hurdler">Hurdler</string>
+    <string name="santa_rank_pro_runner">Pro Runner</string>
+    <string name="santa_rank_king">King</string>
+    <string name="santa_rank_speed_demon">Speed Demon</string>
+    <string name="santa_rank_santa_champion">"Santa's Champion"</string>
+    <string name="santa_rank_elite_legend">Elite Legend</string>
+    <string name="santa_rank_christmas_legend">Christmas Legend</string>
+    <string name="santa_rank_santa_god">Santa God</string>
+
+    <!-- Wallpapers -->
+    <string name="wallpapers_title">Wallpapers</string>
+    <string name="wallpapers_subtitle">Curated backgrounds for your celebration</string>
+    <string name="wallpapers_section">Gallery</string>
+    <string name="wallpapers_count">%1$d wallpapers</string>
+    <string name="wallpapers_empty_title">Your gallery is getting ready</string>
+    <string name="wallpapers_empty_body">New wallpaper collections will appear here soon. Until then, enjoy the live festive backgrounds across the app.</string>
+    <string name="wallpapers_empty_badge">COMING SOON</string>
+    <string name="wallpapers_hint">Your own wallpaper packs will fill this grid in a future update.</string>
+    <string name="wallpapers_icon_description">Wallpaper gallery</string>
+    <string name="wallpapers_image_description">%1$s wallpaper</string>
+
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_subtitle">Make the celebration yours</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_theme_row">Celebration theme</string>
+    <string name="settings_theme_row_subtitle">Backgrounds, colours, and music</string>
     <string name="settings_audio_title">Sound</string>
     <string name="settings_music_title">Background music</string>
     <string name="settings_music_subtitle">A festive loop, playing softly</string>
@@ -113,6 +222,24 @@
     <string name="settings_offline_note">The countdown, music, and postcards work fully offline.</string>
     <string name="settings_browser_missing">No browser app found to open this link.</string>
     <string name="settings_ad_privacy_unavailable">Ad privacy options are not available right now.</string>
+
+    <!-- Themes -->
+    <string name="theme_selection_title">Celebration theme</string>
+    <string name="theme_selection_subtitle">Pick the mood for your countdown. The background, colours, and music change instantly.</string>
+    <string name="theme_selected">SELECTED</string>
+    <string name="theme_tap_to_select">TAP TO SELECT</string>
+    <string name="theme_selected_description">%1$s selected</string>
+    <string name="theme_option_description">%1$s. %2$s</string>
+    <string name="theme_royal_chocolate">Royal Chocolate</string>
+    <string name="theme_royal_chocolate_desc">Rich cocoa, champagne gold, and a warm midnight glow.</string>
+    <string name="theme_christmas_elegance">Christmas Elegance</string>
+    <string name="theme_christmas_elegance_desc">Midnight blue, crisp snow, and classic festive stripes.</string>
+    <string name="theme_winter_frost">Winter Frost</string>
+    <string name="theme_winter_frost_desc">Icy blues, frosted light, and a calm winter sky.</string>
+    <string name="theme_pink_blossom">Pink Blossom</string>
+    <string name="theme_pink_blossom_desc">Soft blush, rose gold, and gentle floral warmth.</string>
+    <string name="theme_music_note">Soundtrack included</string>
+    <string name="theme_preview_description">%1$s theme preview</string>
 
     <!-- About -->
     <string name="about_title">About this app</string>

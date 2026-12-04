@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
@@ -56,13 +57,7 @@ import com.shadowstudiolabs.newyear2027.AppContainer
 import com.shadowstudiolabs.newyear2027.AppViewModelFactories
 import com.shadowstudiolabs.newyear2027.BuildConfig
 import com.shadowstudiolabs.newyear2027.R
-import com.shadowstudiolabs.newyear2027.core.theme.Gold
-import com.shadowstudiolabs.newyear2027.core.theme.GoldButtonBrush
-import com.shadowstudiolabs.newyear2027.core.theme.GoldTextBrush
-import com.shadowstudiolabs.newyear2027.core.theme.Midnight
-import com.shadowstudiolabs.newyear2027.core.theme.MutedLavender
-import com.shadowstudiolabs.newyear2027.core.theme.Pearl
-import com.shadowstudiolabs.newyear2027.core.theme.PinkGlow
+import com.shadowstudiolabs.newyear2027.core.theme.LocalAppThemePalette
 import com.shadowstudiolabs.newyear2027.core.utils.findActivity
 import com.shadowstudiolabs.newyear2027.core.utils.openExternalUrl
 import com.shadowstudiolabs.newyear2027.ui.components.AppSnackbarHost
@@ -74,8 +69,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     container: AppContainer,
+    onOpenThemes: () -> Unit,
     onOpenAbout: () -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     val viewModel: SettingsViewModel = viewModel(
         factory = remember(container) { AppViewModelFactories.settings(container) }
     )
@@ -106,13 +103,13 @@ fun SettingsScreen(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(GoldButtonBrush),
+                            .background(palette.buttonBrush),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
-                            tint = Midnight,
+                            tint = palette.buttonContent,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -121,16 +118,34 @@ fun SettingsScreen(
                         Text(
                             text = stringResource(R.string.settings_title),
                             style = MaterialTheme.typography.headlineMedium.copy(
-                                brush = GoldTextBrush,
+                                brush = palette.headingBrush,
+                                fontFamily = palette.displayFont,
                                 fontWeight = FontWeight.ExtraBold
                             )
                         )
                         Text(
                             text = stringResource(R.string.settings_subtitle),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MutedLavender
+                            color = palette.textSecondary
                         )
                     }
+                }
+
+                Spacer(Modifier.height(26.dp))
+
+                SectionLabel(stringResource(R.string.settings_appearance_title))
+                Spacer(Modifier.height(10.dp))
+
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 4.dp)
+                ) {
+                    SettingRow(
+                        icon = Icons.Rounded.Palette,
+                        title = stringResource(R.string.settings_theme_row),
+                        subtitle = stringResource(palette.nameRes),
+                        onClick = onOpenThemes
+                    )
                 }
 
                 Spacer(Modifier.height(26.dp))
@@ -149,13 +164,13 @@ fun SettingsScreen(
                             Text(
                                 text = stringResource(R.string.settings_music_title),
                                 style = MaterialTheme.typography.titleMedium,
-                                color = Pearl
+                                color = palette.textPrimary
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = stringResource(R.string.settings_music_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MutedLavender
+                                color = palette.textSecondary
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -163,10 +178,10 @@ fun SettingsScreen(
                             checked = settings.musicEnabled,
                             onCheckedChange = viewModel::setMusicEnabled,
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = Midnight,
-                                checkedTrackColor = Gold,
-                                checkedBorderColor = Gold,
-                                uncheckedThumbColor = MutedLavender,
+                                checkedThumbColor = palette.buttonContent,
+                                checkedTrackColor = palette.accent,
+                                checkedBorderColor = palette.accent,
+                                uncheckedThumbColor = palette.textSecondary,
                                 uncheckedTrackColor = Color.White.copy(alpha = 0.06f),
                                 uncheckedBorderColor = Color.White.copy(alpha = 0.16f)
                             )
@@ -204,7 +219,7 @@ fun SettingsScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 18.dp)
                                 .height(1.dp)
-                                .background(Color.White.copy(alpha = 0.06f))
+                                .background(palette.accent.copy(alpha = 0.12f))
                         ) {}
                         SettingRow(
                             icon = Icons.Rounded.Shield,
@@ -260,21 +275,21 @@ fun SettingsScreen(
                 Text(
                     text = stringResource(R.string.settings_offline_note),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MutedLavender,
+                    color = palette.textSecondary,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.settings_footer),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF756E99),
+                    color = palette.textDim,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF756E99),
+                    color = palette.textDim,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
@@ -291,24 +306,26 @@ fun SettingsScreen(
 
 @Composable
 private fun SectionLabel(text: String) {
+    val palette = LocalAppThemePalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
                 .size(5.dp)
                 .clip(CircleShape)
-                .background(PinkGlow.copy(alpha = 0.9f))
+                .background(palette.accentSecondary.copy(alpha = 0.9f))
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = text.uppercase(),
             style = MaterialTheme.typography.labelMedium,
-            color = Gold.copy(alpha = 0.9f)
+            color = palette.accent
         )
     }
 }
 
 @Composable
 private fun SettingIcon(icon: ImageVector) {
+    val palette = LocalAppThemePalette.current
     Box(
         modifier = Modifier
             .size(40.dp)
@@ -316,18 +333,18 @@ private fun SettingIcon(icon: ImageVector) {
             .background(
                 Brush.linearGradient(
                     listOf(
-                        Gold.copy(alpha = 0.16f),
-                        PinkGlow.copy(alpha = 0.08f)
+                        palette.accent.copy(alpha = 0.16f),
+                        palette.accentSecondary.copy(alpha = 0.08f)
                     )
                 )
             )
-            .border(1.dp, Gold.copy(alpha = 0.18f), RoundedCornerShape(13.dp)),
+            .border(1.dp, palette.accent.copy(alpha = 0.22f), RoundedCornerShape(13.dp)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Gold,
+            tint = palette.accent,
             modifier = Modifier.size(19.dp)
         )
     }
@@ -340,6 +357,7 @@ private fun SettingRow(
     subtitle: String,
     onClick: () -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -353,19 +371,19 @@ private fun SettingRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = Pearl
+                color = palette.textPrimary
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MutedLavender
+                color = palette.textSecondary
             )
         }
         Icon(
             imageVector = Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = MutedLavender,
+            tint = palette.textSecondary,
             modifier = Modifier.size(20.dp)
         )
     }

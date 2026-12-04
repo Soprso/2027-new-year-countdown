@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material3.Icon
@@ -48,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -69,14 +67,7 @@ import com.shadowstudiolabs.newyear2027.AppContainer
 import com.shadowstudiolabs.newyear2027.AppViewModelFactories
 import com.shadowstudiolabs.newyear2027.R
 import com.shadowstudiolabs.newyear2027.ads.RewardedAdStatus
-import com.shadowstudiolabs.newyear2027.core.theme.GlassBorderBrush
-import com.shadowstudiolabs.newyear2027.core.theme.GlassBrush
-import com.shadowstudiolabs.newyear2027.core.theme.Gold
-import com.shadowstudiolabs.newyear2027.core.theme.GoldButtonBrush
-import com.shadowstudiolabs.newyear2027.core.theme.GoldTextBrush
-import com.shadowstudiolabs.newyear2027.core.theme.Midnight
-import com.shadowstudiolabs.newyear2027.core.theme.MutedLavender
-import com.shadowstudiolabs.newyear2027.core.theme.Pearl
+import com.shadowstudiolabs.newyear2027.core.theme.LocalAppThemePalette
 import com.shadowstudiolabs.newyear2027.core.utils.findActivity
 import com.shadowstudiolabs.newyear2027.data.model.Postcard
 import com.shadowstudiolabs.newyear2027.domain.BentoLayout
@@ -103,6 +94,7 @@ fun HomeScreen(
     val loadingPostcards by viewModel.loadingPostcards.collectAsStateWithLifecycle()
     val adStatus by container.rewardedAds.status.collectAsStateWithLifecycle()
 
+    val palette = LocalAppThemePalette.current
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -170,7 +162,7 @@ fun HomeScreen(
                     contentPadding = PaddingValues(
                         start = 18.dp,
                         end = 18.dp,
-                        top = 2.dp,
+                        top = 0.dp,
                         bottom = gridBottomPadding
                     ),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -178,7 +170,7 @@ fun HomeScreen(
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column {
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(2.dp))
                             CountdownSection(state = countdown)
                             Spacer(Modifier.height(30.dp))
                             PostcardSectionHeader(
@@ -209,7 +201,7 @@ fun HomeScreen(
                                 Text(
                                     text = stringResource(R.string.postcards_empty),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MutedLavender
+                                    color = palette.textSecondary
                                 )
                             }
                         }
@@ -315,53 +307,22 @@ private fun HomeTopBar(
     musicEnabled: Boolean,
     onToggleMusic: () -> Unit
 ) {
+    val palette = LocalAppThemePalette.current
     val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 9.dp),
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(GoldButtonBrush),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.AutoAwesome,
-                contentDescription = null,
-                tint = Midnight,
-                modifier = Modifier.size(19.dp)
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text(
-                text = "2027",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    brush = GoldTextBrush
-                )
-            )
-            Text(
-                text = "NEW YEAR COUNTDOWN",
-                style = MaterialTheme.typography.labelSmall,
-                color = MutedLavender,
-                letterSpacing = 1.5.sp
-            )
-        }
-
-        Spacer(Modifier.weight(1f))
-
-        Box(
-            modifier = Modifier
                 .size(42.dp)
                 .clip(CircleShape)
-                .background(GlassBrush)
-                .border(1.dp, GlassBorderBrush, CircleShape)
+                .background(palette.cardBrush)
+                .border(1.dp, palette.cardBorderBrush, CircleShape)
                 .clickable {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onToggleMusic()
@@ -377,7 +338,7 @@ private fun HomeTopBar(
                 contentDescription = stringResource(
                     if (musicEnabled) R.string.music_on else R.string.music_off
                 ),
-                tint = if (musicEnabled) Gold else MutedLavender,
+                tint = if (musicEnabled) palette.accent else palette.textSecondary,
                 modifier = Modifier.size(19.dp)
             )
         }

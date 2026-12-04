@@ -7,16 +7,15 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.shadowstudiolabs.newyear2027.core.theme.Gold
-import com.shadowstudiolabs.newyear2027.core.theme.Pearl
+import com.shadowstudiolabs.newyear2027.core.theme.LocalAppThemePalette
 
 @Composable
 fun AppSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalAppThemePalette.current
     SnackbarHost(
         hostState = hostState,
         modifier = modifier,
@@ -25,9 +24,9 @@ fun AppSnackbarHost(
                 snackbarData = data,
                 modifier = Modifier.padding(horizontal = 20.dp),
                 shape = RoundedCornerShape(16.dp),
-                containerColor = Color(0xFF1B1838),
-                contentColor = Pearl,
-                actionColor = Gold
+                containerColor = palette.navSurface,
+                contentColor = palette.textPrimary,
+                actionColor = palette.accent
             )
         }
     )
