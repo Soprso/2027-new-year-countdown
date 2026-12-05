@@ -140,7 +140,7 @@ fun AppNavigation(container: AppContainer) {
             }
 
             composable(Routes.WALLPAPERS) {
-                WallpaperScreen()
+                WallpaperScreen(container = container)
             }
 
             composable(

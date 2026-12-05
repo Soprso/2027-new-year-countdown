@@ -154,6 +154,14 @@
     <string name="santa_run_resume">Resume</string>
     <string name="santa_run_new_record">New record!</string>
 
+    <!-- Santa Run environment selection -->
+    <string name="santa_env_choose">Choose your environment</string>
+    <string name="santa_env_count">4 winter worlds</string>
+    <string name="santa_env_selected">SELECTED</string>
+    <string name="santa_env_ready">Ready to run</string>
+    <string name="santa_env_locked">Tap to unlock</string>
+    <string name="santa_env_tap_select">Tap to select</string>
+
     <!-- Santa Run scene unlock -->
     <string name="santa_scene_unlock_title">Unlock this scene</string>
     <string name="santa_scene_unlock_body">Watch a short rewarded ad to unlock %1$s forever. The unlock is saved on this device.</string>
@@ -175,6 +183,12 @@
     <string name="santa_rank_unlocked_desc">Tap to view all ranks</string>
     <string name="santa_rank_up_title">Rank Up!</string>
     <string name="santa_rank_up_subtitle">You reached %1$s</string>
+    <string name="santa_rank_new_badge">NEW RANK</string>
+    <string name="santa_rank_personal_best_short">PB %1$d</string>
+    <string name="santa_rank_progress_next">%1$d pts to %2$s</string>
+    <string name="santa_rank_unlocked_points">Unlocked · %1$d pts</string>
+    <string name="santa_rank_locked_points">%1$d pts to unlock</string>
+    <string name="santa_rank_current_tag">CURRENT</string>
 
     <!-- Rank names (for display) -->
     <string name="santa_rank_newbie">Newbie</string>
@@ -189,8 +203,8 @@
     <string name="santa_rank_santa_god">Santa God</string>
 
     <!-- Wallpapers -->
-    <string name="wallpapers_title">Wallpapers</string>
-    <string name="wallpapers_subtitle">Curated backgrounds for your celebration</string>
+    <string name="wallpapers_title">New Year Wallpapers</string>
+    <string name="wallpapers_subtitle">Celebrate 2027 with beautiful wallpapers</string>
     <string name="wallpapers_section">Gallery</string>
     <string name="wallpapers_count">%1$d wallpapers</string>
     <string name="wallpapers_empty_title">Your gallery is getting ready</string>
@@ -199,6 +213,25 @@
     <string name="wallpapers_hint">Your own wallpaper packs will fill this grid in a future update.</string>
     <string name="wallpapers_icon_description">Wallpaper gallery</string>
     <string name="wallpapers_image_description">%1$s wallpaper</string>
+    <string name="wallpapers_free_badge">FREE</string>
+    <string name="wallpapers_ad_badge">AD</string>
+    <string name="wallpapers_free_count">%1$d free</string>
+    <string name="wallpaper_unlock_title">Unlock this wallpaper</string>
+    <string name="wallpaper_unlock_body">Watch a short rewarded ad to unlock %1$s forever. Unlocks are saved on this device.</string>
+    <string name="wallpaper_unlock_success">Wallpaper unlocked!</string>
+    <string name="wallpaper_unlock_success_body">%1$s is now in your collection.</string>
+    <string name="wallpaper_unlock_watch">Watch ad &amp; unlock</string>
+    <string name="wallpaper_view">View wallpaper</string>
+    <string name="wallpaper_preview_description">%1$s wallpaper preview</string>
+    <string name="wallpaper_back">Back</string>
+    <string name="wallpaper_download">Download</string>
+    <string name="wallpaper_share">Share</string>
+    <string name="wallpaper_download_success">Saved to Pictures/New Year Countdown</string>
+    <string name="wallpaper_download_exists">Already saved in Pictures/New Year Countdown</string>
+    <string name="wallpaper_download_failed">Could not save the wallpaper. Please try again.</string>
+    <string name="wallpaper_share_failed">Could not share the wallpaper. Please try again.</string>
+    <string name="wallpaper_share_chooser">Share wallpaper</string>
+    <string name="wallpaper_saved_album">New Year Countdown</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -222,6 +255,10 @@
     <string name="settings_offline_note">The countdown, music, and postcards work fully offline.</string>
     <string name="settings_browser_missing">No browser app found to open this link.</string>
     <string name="settings_ad_privacy_unavailable">Ad privacy options are not available right now.</string>
+    <string name="settings_support_title">Support</string>
+    <string name="settings_rate_row">Rate This App</string>
+    <string name="settings_rate_row_subtitle">Enjoying the app? Leave us a rating on Google Play.</string>
+    <string name="settings_play_store_unavailable">No app found to open the Play Store listing.</string>
 
     <!-- Themes -->
     <string name="theme_selection_title">Celebration theme</string>

@@ -2,40 +2,45 @@ package com.shadowstudiolabs.newyear2027.ui.games
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -46,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,17 +60,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import kotlin.math.cos
-import kotlin.math.sin
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -76,13 +85,12 @@ import com.shadowstudiolabs.newyear2027.core.utils.findActivity
 import com.shadowstudiolabs.newyear2027.data.local.SantaRunHighScoreStore
 import com.shadowstudiolabs.newyear2027.data.local.SantaRunSceneStore
 import com.shadowstudiolabs.newyear2027.data.local.SettingsDataStore
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shadowstudiolabs.newyear2027.ui.components.FestiveBackground
-import com.shadowstudiolabs.newyear2027.ui.components.GradientButton
 import com.shadowstudiolabs.newyear2027.ui.components.GlassCard
 import com.shadowstudiolabs.newyear2027.ui.components.GoldLoadingIndicator
+import com.shadowstudiolabs.newyear2027.ui.components.GradientButton
 import com.shadowstudiolabs.newyear2027.ui.components.OutlineGlassButton
-import com.shadowstudiolabs.newyear2027.ui.components.ScreenTopBar
+import kotlinx.coroutines.delay
 
 /**
  * Host screen for the Santa Run endless runner.
@@ -166,6 +174,7 @@ fun SantaRunScreen(
             // running surface fill the whole available area.
             SantaRunField(
                 viewModel = viewModel,
+                phase = phase,
                 soundEnabled = soundEnabled.musicEnabled,
                 modifier = Modifier.fillMaxSize()
             )
@@ -177,6 +186,17 @@ fun SantaRunScreen(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .statusBarsPadding()
+                )
+                // Compact, non-blocking milestone banner. It sits below the
+                // score pills in the safe upper HUD area, never receives
+                // pointer input, and leaves the running game untouched.
+                SantaRunMilestoneBanner(
+                    rank = rankUpCelebration,
+                    onDismiss = viewModel::dismissRankUpCelebration,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 54.dp)
                 )
             }
             when (phase) {
@@ -233,35 +253,44 @@ fun SantaRunScreen(
             }
         )
     }
-
-    // Rank-up celebration overlay (renders on top of everything)
-    val celebrationRank = rankUpCelebration
-    if (celebrationRank != null) {
-        SantaRankUpCelebration(
-            rank = celebrationRank,
-            onDismiss = { viewModel.dismissRankUpCelebration() }
-        )
-    }
 }
 
-/** Native playfield. The [update] block keeps the single Choreographer loop
- *  alive whenever recomposition touches the view; the loop itself is
- *  lifecycle-driven (attach/visibility/focus), so replaying or resuming
- *  never needs to "restart" it and can't spawn a duplicate. */
+/**
+ * Native playfield.
+ *
+ * The view stops its single Choreographer chain whenever the phase is Paused
+ * or GameOver, so something must explicitly restart it when the phase returns
+ * to Running/Jumping. [AndroidView]'s `update` block alone is not enough: on
+ * Resume/Play Again the phase is the only thing that changes, so Compose can
+ * skip recomposing this composable and never invoke `update`. Passing [phase]
+ * in and syncing from a `LaunchedEffect` guarantees a restart on every phase
+ * change, while `startLoopIfNeeded` still guards against duplicate chains.
+ */
 @Composable
 private fun SantaRunField(
     viewModel: SantaRunViewModel,
+    phase: SantaRunPhase,
     soundEnabled: Boolean,
     modifier: Modifier
 ) {
+    var gameView by remember { mutableStateOf<SantaRunGameView?>(null) }
+
+    LaunchedEffect(phase) {
+        gameView?.syncPlaybackLoop()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { gameView = null }
+    }
+
     AndroidView(
         modifier = modifier,
         factory = { context ->
-            SantaRunGameView(context, viewModel)
+            SantaRunGameView(context, viewModel).also { gameView = it }
         },
         update = { view ->
-            view.startLoopIfNeeded()
             view.setSoundEnabled(soundEnabled)
+            view.syncPlaybackLoop()
         }
     )
 }
@@ -277,151 +306,587 @@ private fun SantaRunReady(
     onSelectScene: (Int) -> Unit,
     onUnlockScene: (SantaRunSceneConfig) -> Unit
 ) {
-    val palette = LocalAppThemePalette.current
-    val scrollState = rememberScrollState()
-    FestiveBackground(snow = false) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 8.dp)
-                .verticalScroll(scrollState)
-        ) {
-            ScreenTopBar(
-                title = stringResource(R.string.santa_run_title),
-                onBack = onBack
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Choose your environment",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = palette.textPrimary
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val compact = maxWidth < 780.dp
+        val short = maxHeight < 430.dp
+        val gutter = if (compact) 12.dp else 20.dp
+
+        FestiveBackground(snow = !compact) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(horizontal = gutter, vertical = 6.dp)
             ) {
-                SantaRunSceneConfig.ALL.forEach { scene ->
-                    val unlocked = SantaRunSceneConfig.isUnlocked(scene.id, unlockedSceneIds)
-                    val selected = unlocked && scene.id == selectedScene.id
+                SantaReadyHeader(onBack = onBack)
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)
+                ) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .then(
-                                if (selected) Modifier.background(palette.cardBrush)
-                                else Modifier
-                            )
-                            .then(
-                                if (selected) {
-                                    Modifier.border(
-                                        1.5.dp,
-                                        palette.accent.copy(alpha = 0.8f),
-                                        RoundedCornerShape(14.dp)
-                                    )
-                                } else Modifier
-                            )
-                            .clickable {
-                                if (unlocked) onSelectScene(scene.id) else onUnlockScene(scene)
-                            }
-                            .padding(4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .fillMaxHeight()
                     ) {
-                        Box(Modifier.fillMaxWidth()) {
-                            Image(
-                                painter = painterResource(scene.imageRes),
-                                contentDescription = scene.name,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(76.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .then(if (unlocked) Modifier else Modifier.alpha(0.45f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.santa_env_choose),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = LocalAppThemePalette.current.textPrimary
                             )
-                            if (!unlocked) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(4.dp)
-                                        .size(20.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xB305061A))
-                                        .border(1.dp, palette.accent.copy(alpha = 0.55f), CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Lock,
-                                        contentDescription = stringResource(
-                                            R.string.santa_scene_unlock_label
-                                        ),
-                                        tint = palette.accent,
-                                        modifier = Modifier.size(10.dp)
-                                    )
-                                }
-                            }
+                            Text(
+                                text = stringResource(R.string.santa_env_count),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LocalAppThemePalette.current.accentSecondary
+                            )
                         }
+                        Spacer(Modifier.height(6.dp))
+                        SantaEnvironmentCarousel(
+                            selectedScene = selectedScene,
+                            unlockedSceneIds = unlockedSceneIds,
+                            short = short,
+                            onSelectScene = onSelectScene,
+                            onUnlockScene = onUnlockScene
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        GradientButton(
+                            text = stringResource(R.string.santa_run_play).uppercase(),
+                            icon = Icons.Rounded.PlayArrow,
+                            onClick = onPlay,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(if (short) 50.dp else 56.dp)
+                        )
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (unlocked) {
-                                scene.name
-                            } else {
-                                stringResource(R.string.santa_scene_unlock_label)
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (selected || !unlocked) FontWeight.Bold else FontWeight.Normal
-                            ),
-                            color = when {
-                                selected || !unlocked -> palette.accent
-                                else -> palette.textSecondary
-                            },
+                            text = stringResource(R.string.santa_run_instruction),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalAppThemePalette.current.textSecondary,
                             textAlign = TextAlign.Center,
-                            maxLines = 2
+                            maxLines = 1,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    SantaAchievementsPanel(
+                        currentRank = currentRank,
+                        highScore = highScore,
+                        modifier = Modifier
+                            .width(if (compact) 232.dp else 300.dp)
+                            .fillMaxHeight()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SantaReadyHeader(onBack: () -> Unit) {
+    val palette = LocalAppThemePalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(palette.cardBrush)
+                .border(1.dp, palette.cardBorderBrush, CircleShape)
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.nav_back),
+                tint = palette.textPrimary,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.santa_run_title),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    brush = palette.headingBrush
+                ),
+                maxLines = 1
+            )
+            Text(
+                text = stringResource(R.string.santa_run_subtitle),
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textSecondary,
+                maxLines = 1
+            )
+        }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(14.dp))
+                .background(palette.cardBrush)
+                .border(1.dp, palette.accent.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = "❄️",
+                fontSize = 17.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun SantaEnvironmentCarousel(
+    selectedScene: SantaRunSceneConfig,
+    unlockedSceneIds: Set<Int>,
+    short: Boolean,
+    onSelectScene: (Int) -> Unit,
+    onUnlockScene: (SantaRunSceneConfig) -> Unit
+) {
+    val listState = rememberLazyListState()
+    val all = SantaRunSceneConfig.ALL
+    val selectedIndex = all.indexOfFirst { it.id == selectedScene.id }
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex >= 0) listState.animateScrollToItem(selectedIndex)
+    }
+    LazyRow(
+        state = listState,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(end = 6.dp)
+    ) {
+        items(all, key = { it.id }) { scene ->
+            SantaEnvironmentCard(
+                scene = scene,
+                unlocked = SantaRunSceneConfig.isUnlocked(scene.id, unlockedSceneIds),
+                selected = scene.id == selectedScene.id &&
+                    SantaRunSceneConfig.isUnlocked(scene.id, unlockedSceneIds),
+                short = short,
+                onClick = {
+                    if (SantaRunSceneConfig.isUnlocked(scene.id, unlockedSceneIds)) {
+                        onSelectScene(scene.id)
+                    } else {
+                        onUnlockScene(scene)
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SantaEnvironmentCard(
+    scene: SantaRunSceneConfig,
+    unlocked: Boolean,
+    selected: Boolean,
+    short: Boolean,
+    onClick: () -> Unit
+) {
+    val palette = LocalAppThemePalette.current
+    val shape = RoundedCornerShape(16.dp)
+    val cardWidth = if (short) 158.dp else 178.dp
+    val borderBrush = if (selected) {
+        Brush.linearGradient(
+            listOf(palette.accent, Color.White, palette.accent)
+        )
+    } else {
+        palette.cardBorderBrush
+    }
+
+    Box(
+        modifier = Modifier
+            .width(cardWidth)
+            .shadow(
+                elevation = if (selected) 14.dp else 4.dp,
+                shape = shape,
+                ambientColor = palette.accent.copy(alpha = if (selected) 0.35f else 0.10f),
+                spotColor = palette.accent.copy(alpha = if (selected) 0.28f else 0.08f)
+            )
+            .clip(shape)
+            .background(palette.cardBrush)
+            .border(if (selected) 2.dp else 1.dp, borderBrush, shape)
+            .clickable(onClick = onClick)
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(3f)
+            ) {
+                Image(
+                    painter = painterResource(scene.imageRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (unlocked) Modifier else Modifier.alpha(0.55f))
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color(0xCC060B18))
+                            )
+                        )
+                )
+                if (!unlocked) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(Color(0x40060B18))
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xCC0B1424))
+                            .border(1.dp, palette.accent.copy(alpha = 0.65f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = stringResource(R.string.santa_scene_unlock_label),
+                            tint = palette.accent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+                if (selected) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0xE60B1424))
+                            .border(
+                                1.dp,
+                                palette.accent.copy(alpha = 0.7f),
+                                RoundedCornerShape(20.dp)
+                            )
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = palette.accent,
+                            modifier = Modifier.size(10.dp)
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = stringResource(R.string.santa_env_selected),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                            color = palette.accent,
+                            maxLines = 1
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            // Prominent Play button directly below environment cards
-            GradientButton(
-                text = "PLAY",
-                icon = Icons.Rounded.PlayArrow,
-                onClick = onPlay,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(56.dp)
-            )
-            Spacer(Modifier.height(12.dp))
-            // Compact rank display
-            SantaRankDisplay(currentRank = currentRank, highScore = highScore, palette = palette)
-            Spacer(Modifier.height(8.dp))
-            // Compact descriptive text (can scroll if needed)
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.santa_run_subtitle),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        brush = palette.headingBrush
+                    text = scene.name,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = if (selected || unlocked) FontWeight.Bold else FontWeight.SemiBold
                     ),
-                    textAlign = TextAlign.Center,
+                    color = when {
+                        selected -> palette.accent
+                        unlocked -> palette.textPrimary
+                        else -> palette.textSecondary.copy(alpha = 0.86f)
+                    },
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = when {
+                        !unlocked -> stringResource(R.string.santa_env_locked)
+                        selected -> stringResource(R.string.santa_env_ready)
+                        else -> stringResource(R.string.santa_env_tap_select)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when {
+                        !unlocked -> palette.accent.copy(alpha = 0.85f)
+                        selected -> palette.accentSecondary
+                        else -> palette.textSecondary.copy(alpha = 0.75f)
+                    },
                     maxLines = 1
                 )
-                Spacer(Modifier.height(4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SantaAchievementsPanel(
+    currentRank: SantaRunRank?,
+    highScore: Int,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalAppThemePalette.current
+    val rankStatuses = SantaRunRank.allWithStatus(highScore)
+    val nextRank = SantaRunRank.nextRank(highScore)
+    val progress = when {
+        nextRank == null -> 1f
+        currentRank == null -> highScore.toFloat() / nextRank.minScore
+        else -> (highScore - currentRank.minScore).toFloat() /
+            (nextRank.minScore - currentRank.minScore).coerceAtLeast(1)
+    }.coerceIn(0f, 1f)
+    val accent = currentRank?.color ?: palette.accent
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(currentRank?.name) {
+        val index = rankStatuses.indexOfFirst { it.rank.name == currentRank?.name }
+        if (index > 2) listState.scrollToItem((index - 1).coerceAtLeast(0))
+    }
+
+    GlassCard(
+        modifier = modifier,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = stringResource(R.string.santa_run_instruction),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2
+                    text = stringResource(R.string.santa_rank_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textPrimary
+                )
+                Text(
+                    text = stringResource(R.string.santa_rank_personal_best_short, highScore),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.accent,
+                    modifier = Modifier
+                        .background(palette.accent.copy(alpha = 0.10f))
+                        .clip(RoundedCornerShape(8.dp))
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
                 )
             }
+            Spacer(Modifier.height(7.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(accent.copy(alpha = 0.20f), Color.Transparent)
+                        )
+                    )
+                    .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = currentRank?.badge ?: "❄️",
+                    fontSize = 28.sp
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = currentRank?.name
+                            ?: stringResource(R.string.santa_rank_unranked),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.ExtraBold
+                        ),
+                        color = if (currentRank != null) currentRank.color else palette.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stringResource(R.string.santa_rank_current),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textSecondary,
+                        maxLines = 1
+                    )
+                }
+                Text(
+                    text = highScore.toString(),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold
+                    ),
+                    color = accent
+                )
+            }
+
+            Spacer(Modifier.height(7.dp))
+            Text(
+                text = if (nextRank != null) {
+                    stringResource(
+                        R.string.santa_rank_progress_next,
+                        (nextRank.minScore - highScore).coerceAtLeast(0),
+                        nextRank.name
+                    )
+                } else {
+                    stringResource(R.string.santa_rank_max_reached)
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.accentSecondary,
+                maxLines = 1
+            )
+            Spacer(Modifier.height(4.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(Color.White.copy(alpha = 0.10f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(palette.accentSecondary, palette.accent)
+                            )
+                        )
+                )
+            }
+
             Spacer(Modifier.height(8.dp))
-            // Achievements section (collapsed by default, expandable)
-            SantaAchievementsSection(currentRank = currentRank, highScore = highScore, palette = palette)
-            Spacer(Modifier.height(16.dp)) // Bottom padding for navigation bar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color.White.copy(alpha = 0.08f))
+            )
+            Spacer(Modifier.height(4.dp))
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 2.dp)
+            ) {
+                items(rankStatuses, key = { it.rank.name }) { status ->
+                    SantaRankRow(
+                        status = status,
+                        currentRank = currentRank,
+                        palette = palette
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SantaRankRow(
+    status: RankStatus,
+    currentRank: SantaRunRank?,
+    palette: com.shadowstudiolabs.newyear2027.core.theme.AppThemePalette
+) {
+    val rank = status.rank
+    val unlocked = status.unlocked
+    val isCurrent = currentRank?.name == rank.name
+    val shape = RoundedCornerShape(10.dp)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .then(
+                if (isCurrent) Modifier.background(rank.color.copy(alpha = 0.14f))
+                else Modifier
+            )
+            .then(
+                if (isCurrent) {
+                    Modifier.border(1.dp, rank.color.copy(alpha = 0.55f), shape)
+                } else {
+                    Modifier
+                }
+            )
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = rank.badge,
+            fontSize = 17.sp,
+            modifier = if (unlocked) Modifier else Modifier.alpha(0.45f)
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = rank.name,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = if (unlocked || isCurrent) FontWeight.Bold
+                        else FontWeight.Normal,
+                        fontSize = 13.sp
+                    ),
+                    color = if (unlocked) rank.color
+                    else palette.textSecondary.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (isCurrent) {
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = stringResource(R.string.santa_rank_current_tag),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.sp),
+                        color = rank.color,
+                        modifier = Modifier
+                            .background(rank.color.copy(alpha = 0.16f))
+                            .clip(RoundedCornerShape(6.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                    )
+                }
+            }
+            Text(
+                text = if (unlocked) {
+                    stringResource(R.string.santa_rank_unlocked_points, rank.minScore)
+                } else {
+                    stringResource(R.string.santa_rank_locked_points, rank.minScore)
+                },
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                color = if (unlocked) palette.textSecondary
+                else palette.textSecondary.copy(alpha = 0.55f),
+                maxLines = 1
+            )
+        }
+        if (isCurrent) {
+            Icon(
+                imageVector = Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                tint = rank.color,
+                modifier = Modifier.size(15.dp)
+            )
+        } else if (unlocked) {
+            Icon(
+                imageVector = Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                tint = rank.color.copy(alpha = 0.72f),
+                modifier = Modifier.size(14.dp)
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.Lock,
+                contentDescription = null,
+                tint = palette.textSecondary.copy(alpha = 0.45f),
+                modifier = Modifier.size(12.dp)
+            )
         }
     }
 }
@@ -531,320 +996,97 @@ private fun SantaRankDisplay(
     }
 }
 
-/** Expandable achievements section showing all ranks with progress. */
+/**
+ * Compact rank-up banner for the upper HUD. It never receives pointer input,
+ * so a tap while it is visible still reaches the playfield and jumps Santa.
+ * The achievement itself is already saved by the view model; this component
+ * is presentation only and dismisses itself after roughly 2.6 seconds.
+ */
 @Composable
-private fun SantaAchievementsSection(
-    currentRank: SantaRunRank?,
-    highScore: Int,
-    palette: com.shadowstudiolabs.newyear2027.core.theme.AppThemePalette
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val rankStatuses = SantaRunRank.allWithStatus(highScore)
-    val nextRank = SantaRunRank.nextRank(highScore)
-    val isMaxRank = nextRank == null
-
-    GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
-    ) {
-        Column {
-            // Header with expand/collapse
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.santa_rank_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = palette.textPrimary
-                )
-                TextButton(onClick = { expanded = !expanded }) {
-                    Row {
-                        Text(
-                            text = if (expanded) "Hide" else "View All",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = palette.accent
-                        )
-                        Icon(
-                            imageVector = if (expanded)
-                                Icons.Rounded.KeyboardArrowUp
-                            else
-                                Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = palette.accent,
-                            modifier = Modifier.size(20.dp).padding(start = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            if (expanded) {
-                Spacer(Modifier.height(8.dp))
-                // Current rank summary
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (currentRank != null) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(text = currentRank.badge, fontSize = 32.sp)
-                            Column {
-                                Text(
-                                    text = currentRank.name,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = currentRank.color
-                                )
-                                Text(
-                                    text = stringResource(R.string.santa_rank_best_score, highScore),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = palette.textSecondary
-                                )
-                            }
-                        }
-                        if (!isMaxRank) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.santa_rank_next, nextRank!!.name),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = palette.accentSecondary
-                            )
-                            Text(
-                                text = stringResource(R.string.santa_rank_points_needed, nextRank.minScore - highScore),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = palette.accent
-                            )
-                        } else {
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.santa_rank_max_reached),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = palette.accent
-                            )
-                        }
-                    } else {
-                        Text(
-                            text = stringResource(R.string.santa_rank_unranked),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = palette.textSecondary
-                        )
-                        Text(
-                            text = stringResource(R.string.santa_rank_points_needed, SantaRunRank.ALL[0].minScore - highScore),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = palette.accent
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                // All ranks list
-                Column {
-                    rankStatuses.forEach { status ->
-                        SantaRankItem(rankStatus = status, palette = palette)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Individual rank item in the achievements list. */
-@Composable
-private fun SantaRankItem(
-    rankStatus: RankStatus,
-    palette: com.shadowstudiolabs.newyear2027.core.theme.AppThemePalette
-) {
-    val rank = rankStatus.rank
-    val unlocked = rankStatus.unlocked
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Badge and name
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(44.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = rank.badge,
-                    fontSize = 24.sp,
-                    modifier = if (!unlocked) Modifier.alpha(0.4f) else Modifier
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = rank.name,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = if (unlocked) FontWeight.Bold else FontWeight.Normal
-                    ),
-                    color = if (unlocked) rank.color else palette.textSecondary.copy(alpha = 0.7f)
-                )
-                Text(
-                    text = "Requires ${rank.minScore} pts",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (unlocked) palette.textSecondary else palette.textSecondary.copy(alpha = 0.5f)
-                )
-            }
-        }
-        // Status badge
-        if (unlocked) {
-            Text(
-                text = stringResource(R.string.santa_rank_unlocked),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = rank.color,
-                modifier = Modifier
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .background(rank.color.copy(alpha = 0.15f))
-                    .clip(RoundedCornerShape(8.dp))
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.santa_rank_locked),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = palette.textSecondary.copy(alpha = 0.5f),
-                modifier = Modifier
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .background(Color.White.copy(alpha = 0.05f))
-                    .clip(RoundedCornerShape(8.dp))
-            )
-        }
-    }
-}
-
-/** Rank-up celebration overlay with pop animation and sparkle effect. */
-@Composable
-private fun SantaRankUpCelebration(
-    rank: SantaRunRank,
-    onDismiss: () -> Unit
+private fun SantaRunMilestoneBanner(
+    rank: SantaRunRank?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val palette = LocalAppThemePalette.current
-    val scale by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
-    )
-    val overlayAlpha by animateFloatAsState(targetValue = 1f)
-    val sparkleAlpha by animateFloatAsState(targetValue = 1f)
+    var lastRank by remember { mutableStateOf<SantaRunRank?>(null) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = (0.4f * overlayAlpha)))
-            .clickable(onClick = onDismiss),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = overlayAlpha
-                }
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            GlassCard(
-                modifier = Modifier.widthIn(min = 280.dp, max = 360.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(24.dp)
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Sparkle particles background
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp)
-                            .clip(RoundedCornerShape(16.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        // Large badge with glow
-                        Box(contentAlignment = Alignment.Center) {
-                            // Outer glow rings
-                            SantaSparkleRing(color = rank.color, size = 140.dp, ringAlpha = sparkleAlpha * 0.3f)
-                            SantaSparkleRing(color = rank.color, size = 110.dp, ringAlpha = sparkleAlpha * 0.5f, reverse = true)
-                            // Badge
-                            Text(text = rank.badge, fontSize = 64.sp)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = stringResource(R.string.santa_rank_up_title),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = rank.color
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.santa_rank_up_subtitle, rank.name),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.textPrimary,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Score threshold: ${rank.minScore}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textSecondary
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    GradientButton(
-                        text = "Awesome!",
-                        icon = Icons.Rounded.Celebration,
-                        onClick = onDismiss,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
+    LaunchedEffect(rank) {
+        if (rank != null) {
+            lastRank = rank
+            delay(2_600)
+            onDismiss()
         }
     }
-}
 
-/** Animated sparkle ring for rank-up celebration. */
-@Composable
-private fun SantaSparkleRing(
-    color: Color,
-    size: androidx.compose.ui.unit.Dp,
-    ringAlpha: Float,
-    reverse: Boolean = false
-) {
-    val rotation by animateFloatAsState(
-        targetValue = if (reverse) -360f else 360f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(durationMillis = 8000, easing = androidx.compose.animation.core.LinearEasing),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
-        )
-    )
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val pxSize = density.run { size.toPx() }
-    Canvas(
-        modifier = Modifier
-            .size(size)
-            .graphicsLayer {
-                rotationZ = rotation
-                alpha = ringAlpha
-            }
+    val shown = rank ?: lastRank
+    AnimatedVisibility(
+        visible = rank != null,
+        modifier = modifier,
+        enter = fadeIn(tween(180)) + slideInVertically(tween(260)) { -it },
+        exit = fadeOut(tween(220)) + slideOutVertically(tween(200)) { -it / 2 }
     ) {
-        val radius = pxSize / 2f
-        val centerX = radius
-        val centerY = radius
-        // Draw 8-pointed star sparkles
-        for (i in 0 until 8) {
-            val angle = (i * 45f) * (kotlin.math.PI / 180f)
-            val innerR = radius * 0.3f
-            val outerR = radius * 0.9f
-            val cosA = cos(angle).toFloat()
-            val sinA = sin(angle).toFloat()
-            val x1 = centerX + innerR * cosA
-            val y1 = centerY + innerR * sinA
-            val x2 = centerX + outerR * cosA
-            val y2 = centerY + outerR * sinA
-            drawLine(
-                color = color,
-                start = Offset(x1, y1),
-                end = Offset(x2, y2),
-                strokeWidth = 2f
-            )
+        if (shown != null) {
+            val shape = RoundedCornerShape(18.dp)
+            Row(
+                modifier = Modifier
+                    .shadow(
+                        elevation = 16.dp,
+                        shape = shape,
+                        ambientColor = shown.color.copy(alpha = 0.35f),
+                        spotColor = shown.color.copy(alpha = 0.28f)
+                    )
+                    .clip(shape)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xF21A2740), Color(0xF20C1524))
+                        )
+                    )
+                    .border(
+                        1.5.dp,
+                        Brush.linearGradient(
+                            listOf(shown.color, palette.accent, shown.color.copy(alpha = 0.35f))
+                        ),
+                        shape
+                    )
+                    .padding(horizontal = 13.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(shown.color.copy(alpha = 0.18f))
+                        .border(1.dp, shown.color.copy(alpha = 0.55f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = shown.badge, fontSize = 19.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = stringResource(R.string.santa_rank_new_badge),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.accentSecondary,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = shown.name,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.ExtraBold
+                        ),
+                        color = shown.color,
+                        maxLines = 1
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = shown.color,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }

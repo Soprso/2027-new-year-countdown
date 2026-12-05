@@ -1,5 +1,9 @@
 package com.shadowstudiolabs.newyear2027.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +35,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -270,6 +275,33 @@ fun SettingsScreen(
                     )
                 }
 
+                Spacer(Modifier.height(26.dp))
+
+                SectionLabel(stringResource(R.string.settings_support_title))
+                Spacer(Modifier.height(10.dp))
+
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 4.dp)
+                ) {
+                    SettingRow(
+                        icon = Icons.Rounded.Star,
+                        title = stringResource(R.string.settings_rate_row),
+                        subtitle = stringResource(R.string.settings_rate_row_subtitle),
+                        onClick = {
+                            if (!context.openPlayStoreListing()) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(
+                                            R.string.settings_play_store_unavailable
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    )
+                }
+
                 Spacer(Modifier.height(24.dp))
 
                 Text(
@@ -387,4 +419,31 @@ private fun SettingRow(
             modifier = Modifier.size(20.dp)
         )
     }
+}
+
+private const val PLAY_STORE_MARKET_URI =
+    "market://details?id=com.shadowstudiolabs.newyear2027"
+private const val PLAY_STORE_WEB_URL =
+    "https://play.google.com/store/apps/details?id=com.shadowstudiolabs.newyear2027"
+
+/**
+ * Opens the Google Play listing for this app. Tries the Play Store app first
+ * and falls back to the exact HTTPS listing in a browser. Returns false only
+ * when neither target could be launched.
+ */
+private fun Context.openPlayStoreListing(): Boolean {
+    val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_STORE_MARKET_URI)).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val openedInStore = try {
+        startActivity(marketIntent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
+    }
+    return openedInStore || openExternalUrl(PLAY_STORE_WEB_URL)
 }

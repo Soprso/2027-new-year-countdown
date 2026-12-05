@@ -9,6 +9,7 @@ import com.shadowstudiolabs.newyear2027.data.local.SantaRunHighScoreStore
 import com.shadowstudiolabs.newyear2027.data.local.SantaRunSceneStore
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.util.ArrayDeque
 import kotlin.random.Random
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -179,7 +180,10 @@ class SantaRunViewModel(
 
     // --- Achievement / Rank system ---
     val currentRank = mutableStateOf<SantaRunRank?>(null)
+    /** The badge currently shown by the compact, non-blocking HUD banner. */
     val rankUpCelebration = mutableStateOf<SantaRunRank?>(null)
+    /** Milestones reached while a banner is already visible. */
+    private val pendingRankUps = ArrayDeque<SantaRunRank>()
     private var lastCelebratedRankMinScore = -1
 
     // --- high-frequency state, read by the view every frame (deliberately
@@ -310,6 +314,8 @@ class SantaRunViewModel(
         score.intValue = 0
         newRecord.value = false
         lastCollisionInfo = ""
+        pendingRankUps.clear()
+        rankUpCelebration.value = null
         runGeneration++
         phase.value = SantaRunPhase.Running
     }
@@ -439,21 +445,26 @@ class SantaRunViewModel(
         }
 
         // --- collision using current-frame visible-art hitboxes ---
-        val santaBox = santaHitbox(aspectWtoH)
-        val sLeft = santaBox.left
-        val sRight = santaBox.right
-        val sBottom = santaBox.bottom
-        val sTop = santaBox.top
+        // Scalar maths keeps the hot loop free of per-frame hitbox objects.
+        val santaHalf = SantaRunMetrics.SANTA_HIT_HALF_W *
+            SantaRunMetrics.SANTA_CHAR_H * SantaRunMetrics.SANTA_CHAR_ASPECT / aspectWtoH
+        val sLeft = SantaRunMetrics.SANTA_ANCHOR_X - santaHalf
+        val sRight = SantaRunMetrics.SANTA_ANCHOR_X + santaHalf
+        val sBottom = santaBottomH + SantaRunMetrics.SANTA_HIT_BOTTOM_INSET *
+            SantaRunMetrics.SANTA_CHAR_H
+        val sTop = santaBottomH + (1f - SantaRunMetrics.SANTA_HIT_TOP_INSET) *
+            SantaRunMetrics.SANTA_CHAR_H
 
-        for (o in obstacles) {
+        for (i in obstacles.indices) {
+            val o = obstacles[i]
             if (o.id in clearedObstacleIds) continue
-            val currentBox = obstacleHitbox(o, aspectWtoH)
-            val oHalfW = currentBox.right - o.x
+            val oHalfW = obsHalfW(o.type, aspectWtoH)
+            val oHeight = SantaRunMetrics.OBS_CHAR_H[o.type]
+            val oBottom = SantaRunMetrics.OBS_HIT_BOTTOM_INSET * oHeight
+            val oTop = (1f - SantaRunMetrics.OBS_HIT_TOP_INSET) * oHeight
             val sweepLeft = minOf(o.previousX, o.x) - oHalfW
             val sweepRight = maxOf(o.previousX, o.x) + oHalfW
             if (sweepRight < sLeft || sweepLeft > sRight) continue
-            val oBottom = currentBox.bottom
-            val oTop = currentBox.top
             // Latch a successful vertical clearance. Without this, an
             // obstacle that is still horizontally overlapping on the landing
             // frame can produce a false Game Over after Santa already passed
@@ -462,7 +473,9 @@ class SantaRunViewModel(
                 clearedObstacleIds += o.id
                 continue
             }
-            if (santaBox.intersects(currentBox)) {
+            if (sLeft < o.x + oHalfW && sRight > o.x - oHalfW &&
+                sBottom < oTop && sTop > oBottom
+            ) {
                 lastCollisionInfo =
                     "id=${o.id} santa=[$sLeft,$sBottom,$sRight,$sTop] " +
                         "obstacle=[${o.x - oHalfW},$oBottom,${o.x + oHalfW},$oTop] " +
@@ -475,7 +488,8 @@ class SantaRunViewModel(
             }
         }
         if (phase.value != SantaRunPhase.GameOver) {
-            for (o in obstacles) {
+            for (i in obstacles.indices) {
+                val o = obstacles[i]
                 if (o.scored) continue
                 val half = obsHalfW(o.type)
                 if (o.x + half < sLeft && o.previousX + half >= sLeft) {
@@ -551,22 +565,37 @@ class SantaRunViewModel(
     }
 
     /**
-     * Checks if the player has reached a new rank threshold.
-     * Only triggers celebration for the highest newly reached rank.
-     * Does not interrupt gameplay for too long — the celebration overlay
-     * is brief and auto-dismisses.
+     * Checks if the player has reached a new rank threshold. The achievement
+     * is detected and persisted exactly as before; the UI only changes how it
+     * is presented. Newly reached ranks are queued so two quick unlocks never
+     * draw on top of each other.
      */
     private fun checkRankUp(score: Int) {
         val newRank = SantaRunRank.fromScore(score)
         if (newRank != null && newRank.minScore > lastCelebratedRankMinScore) {
             lastCelebratedRankMinScore = newRank.minScore
-            rankUpCelebration.value = newRank
+            enqueueRankUp(newRank)
         }
     }
 
-    /** Dismisses the rank-up celebration overlay. */
+    private fun enqueueRankUp(rank: SantaRunRank) {
+        if (rankUpCelebration.value == null) {
+            rankUpCelebration.value = rank
+        } else {
+            pendingRankUps.addLast(rank)
+        }
+    }
+
+    /**
+     * Advances the compact HUD banner: hide the current badge and show the
+     * next queued one, if any. Never touches gameplay or simulation state.
+     */
     fun dismissRankUpCelebration() {
-        rankUpCelebration.value = null
+        rankUpCelebration.value = if (pendingRankUps.isEmpty()) {
+            null
+        } else {
+            pendingRankUps.removeFirst()
+        }
     }
 
     /** Replay: full reset without touching the persisted high score. */

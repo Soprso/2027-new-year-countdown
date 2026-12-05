@@ -27,3 +27,7 @@ keystore.properties
 # Large temporary source renders; runtime WebP assets remain included.
 generated_cards/staging/
 generated_cards/final/
+
+# Local-only backup of the original Santa Run artwork. The originals are
+# already tracked under assets/gameassets/, so this duplicate is not committed.
+assets/gameassets_original_backup/

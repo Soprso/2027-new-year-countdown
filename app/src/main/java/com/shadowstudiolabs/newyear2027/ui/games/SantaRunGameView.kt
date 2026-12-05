@@ -21,11 +21,13 @@ import com.shadowstudiolabs.newyear2027.R
  * lifecycle; this view draws the parallax scene, obstacles, Santa and snow,
  * and forwards tap input to [SantaRunViewModel].
  *
- * Every sprite is the user-provided artwork, scaled once per layout and drawn
- * with a per-asset anchor table: the character's feet are placed exactly on
- * the ground baseline and the character centre on the horizontal anchor, so
- * all 8 run frames (and the jump/land poses) stay foot-aligned despite the
- * slightly different source canvases.
+ * Every sprite is the user-provided artwork. The drawable-nodpi copies are
+ * pre-sized to 60% of the authored canvases (still above the character's
+ * on-screen pixel height on high-density phones). They are decoded once,
+ * kept in memory and drawn into pre-computed destination rectangles. The
+ * anchor table is expressed in the original authored coordinates and scaled
+ * by [SOURCE_SCALE], so all eight run frames (and the jump/land poses) stay
+ * foot-aligned despite the slightly different source canvases.
  */
 class SantaRunGameView(
     context: Context,
@@ -52,15 +54,18 @@ class SantaRunGameView(
     }
 
     private companion object {
+        /** The optimized drawables are the authored art at 60% scale. */
+        const val SOURCE_SCALE = 0.6f
+
         // run frames 1..8 (chronological)
         val RUN_SPECS = arrayOf(
             Spec(R.drawable.santa_run_01, 642, 613, 65, 0, 553, 604, 309f),
             Spec(R.drawable.santa_run_02, 639, 615, 37, 3, 576, 601, 306.5f),
             Spec(R.drawable.santa_run_03, 639, 615, 65, 1, 562, 601, 313.5f),
             Spec(R.drawable.santa_run_04, 639, 615, 65, 3, 554, 608, 309.5f),
-         Spec(R.drawable.santa_run_05, 639, 615, 40, 6, 574, 599, 307f),
+            Spec(R.drawable.santa_run_05, 639, 615, 40, 6, 574, 599, 307f),
             Spec(R.drawable.santa_run_06, 639, 615, 64, 2, 558, 612, 311f),
-         Spec(R.drawable.santa_run_07, 639, 615, 40, 6, 574, 599, 307f),
+            Spec(R.drawable.santa_run_07, 639, 615, 40, 6, 574, 599, 307f),
             Spec(R.drawable.santa_run_08, 627, 627, 58, 2, 574, 619, 316f)
         )
         // jump chronology: rise -> tucked apex -> extending, then landing crouch
@@ -79,11 +84,7 @@ class SantaRunGameView(
 
         const val RUN_FRAME_MS = 90f      // ~11 fps run cycle (spec: 10-12 fps)
         const val SNOW_FLAKES = 40
-        // scenery2: letterbox trimmed, keep content rows 140..421 = the white
-        // mountain range and the distant blue ice (one coherent scene, no
-        // letterbox bars, no second scene). It tiles near-seamlessly: the
-        // left/right edges agree in the white zone and the fog columns at
-        // each wrap mask the small discontinuity in the blue zone.
+        const val GLOW_PAD_FRACTION = 0.12f
         const val SHOW_COLLISION_DEBUG = false
     }
 
@@ -106,70 +107,76 @@ class SantaRunGameView(
     private var soundEnabled = true
 
     /**
-     * One long-lived frame callback. It stays posted for the whole time the
-     * view is attached, visible and focused — even while the phase is
-     * Paused/GameOver (idle frames just redraw the frozen field, they do
-     * not simulate). Consequences:
-     *
-     * - a transition back to Running (Play Again, Resume) needs no loop
-     *   "restart" at all, so the game can never end up with a dead loop;
-     * - [loopRunning] guarantees that at most one callback chain exists,
-     *   so no duplicate simulation can ever run (re-attach, window focus
-     *   loss/return, Activity recreation, repeated restarts are all safe).
+     * One long-lived frame callback, active only while a run is live, the view
+     * is attached, visible and focused. [loopRunning] guarantees that at most
+     * one callback chain exists. Pausing/game-over stops the chain (after one
+     * final frozen-frame draw); starting/resuming/replaying posts it again.
      */
     private val frameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             if (!loopRunning || !windowVisible || !windowFocused) return
 
             val p = viewModel.phase.value
-            if (p == SantaRunPhase.Running || p == SantaRunPhase.Jumping) {
-                val aspect = if (height > 0) width.toFloat() / height.toFloat() else 0f
-                val deltaMs = viewModel.onFrame(frameTimeNanos, aspect)
-                if (deltaMs > 0f) {
-                    val gen = viewModel.runGeneration
-                    if (gen != lastRunGeneration) {
-                        lastRunGeneration = gen
-                        resetVisuals()
+            if (p != SantaRunPhase.Running && p != SantaRunPhase.Jumping) {
+                loopRunning = false
+                invalidate()
+                return
+            }
+
+            val aspect = if (height > 0) width.toFloat() / height.toFloat() else 0f
+            val deltaMs = viewModel.onFrame(frameTimeNanos, aspect)
+            if (deltaMs > 0f) {
+                val gen = viewModel.runGeneration
+                if (gen != lastRunGeneration) {
+                    lastRunGeneration = gen
+                    resetVisuals()
+                }
+                runAccumMs += deltaMs
+                advanceScorePopups(deltaMs)
+                scoreSoundCooldownMs = (scoreSoundCooldownMs - deltaMs).coerceAtLeast(0f)
+                advanceSnow(deltaMs)
+                advanceParallax(deltaMs)
+                if (viewModel.jumpGeneration != lastJumpGeneration) {
+                    lastJumpGeneration = viewModel.jumpGeneration
+                    if (viewModel.phase.value == SantaRunPhase.Jumping &&
+                        soundEnabled && jumpSoundReady
+                    ) {
+                        soundPool?.play(jumpSoundId, 1f, 1f, 1, 0, 1f)
                     }
-                    runAccumMs += deltaMs
-                    advanceScorePopups(deltaMs)
-                    scoreSoundCooldownMs = (scoreSoundCooldownMs - deltaMs).coerceAtLeast(0f)
-                    advanceSnow(deltaMs)
-                    advanceParallax(deltaMs)
-                    if (viewModel.jumpGeneration != lastJumpGeneration) {
-                        lastJumpGeneration = viewModel.jumpGeneration
-                        if (viewModel.phase.value == SantaRunPhase.Jumping &&
-                            soundEnabled && jumpSoundReady
+                }
+                if (viewModel.scoreEventGeneration != lastScoreEventGeneration) {
+                    val eventCount = (viewModel.scoreEventGeneration -
+                        lastScoreEventGeneration).coerceIn(1, 4)
+                    lastScoreEventGeneration = viewModel.scoreEventGeneration
+                    repeat(eventCount) {
+                        scorePopups += ScorePopup(
+                            0f,
+                            SantaRunMetrics.SANTA_ANCHOR_X,
+                            viewModel.santaBottomH + SantaRunMetrics.SANTA_CHAR_H + 0.04f
+                        )
+                        if (scoreSoundCooldownMs <= 0f &&
+                            soundEnabled && scoreSoundReady
                         ) {
-                            soundPool?.play(jumpSoundId, 1f, 1f, 1, 0, 1f)
-                        }
-                    }
-                    if (viewModel.scoreEventGeneration != lastScoreEventGeneration) {
-                        val eventCount = (viewModel.scoreEventGeneration -
-                            lastScoreEventGeneration).coerceIn(1, 4)
-                        lastScoreEventGeneration = viewModel.scoreEventGeneration
-                        repeat(eventCount) {
-                            scorePopups += ScorePopup(
-                                0f,
-                                SantaRunMetrics.SANTA_ANCHOR_X,
-                                viewModel.santaBottomH + SantaRunMetrics.SANTA_CHAR_H + 0.04f
-                            )
-                            if (scoreSoundCooldownMs <= 0f &&
-                                soundEnabled && scoreSoundReady
-                            ) {
-                                soundPool?.play(scoreSoundId, 0.72f, 0.72f, 1, 0, 1f)
-                                scoreSoundCooldownMs = 120f
-                            }
+                            soundPool?.play(scoreSoundId, 0.72f, 0.72f, 1, 0, 1f)
+                            scoreSoundCooldownMs = 120f
                         }
                     }
                 }
             }
+
             invalidate()
-            choreographer.postFrameCallback(this)
+            val stillPlaying = viewModel.phase.value.let {
+                it == SantaRunPhase.Running || it == SantaRunPhase.Jumping
+            }
+            if (stillPlaying && loopRunning && windowVisible && windowFocused) {
+                choreographer.postFrameCallback(this)
+            } else {
+                loopRunning = false
+            }
         }
     }
 
-    /** Play Again / Resume: restart the purely-visual clocks. */
+    /** Play Again / Resume / resize: restart the purely-visual clocks. */
     private fun resetVisuals() {
         runAccumMs = 0f
         scenOffset = 0f
@@ -180,7 +187,7 @@ class SantaRunGameView(
     }
 
     // ------------------------------------------------------------------
-    // Cached bitmaps + drawing state (rebuilt only on size changes)
+    // Cached bitmaps + drawing state (decoded once per view lifetime)
     // ------------------------------------------------------------------
 
     private val runBmps = arrayOfNulls<Bitmap>(8)
@@ -188,8 +195,11 @@ class SantaRunGameView(
     private var landBmp: Bitmap? = null
     private val obsBmps = arrayOfNulls<Bitmap>(3)
     private val glowBmps = arrayOfNulls<Bitmap>(3)
-    private val glowPads = IntArray(3)
+    private val glowPadRatios = FloatArray(3)
     private var sceneryBmp: Bitmap? = null
+    private var loadedSceneId = -1
+    private var backgroundSpeedMultiplier = 1f
+    private var assetsLoaded = false
 
     // per-asset draw metrics: [scale, imgWpx, imgHpx, leftToCenter, topToFeet]
     private val runDraw = Array(8) { FloatArray(5) }
@@ -198,11 +208,12 @@ class SantaRunGameView(
     private val obsDraw = Array(3) { FloatArray(5) }
     private val scenDrawRect = RectF()
     private var scenImageW = 0f
+    private var groundY = 0f
+    private var santaCharWidthPx = 0f
 
-    private val sceneryPaint = Paint()
-    private val baselinePaint = Paint()
+    private val sceneryPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { isDither = true }
+    private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
     private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val debugPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -221,7 +232,7 @@ class SantaRunGameView(
     private var scenOffset = 0f
     private var runAccumMs = 0f
     private data class ScorePopup(var ageMs: Float, val x: Float, val yAboveGround: Float)
-    private val scorePopups = ArrayList<ScorePopup>()
+    private val scorePopups = ArrayList<ScorePopup>(4)
     private var lastScoreEventGeneration = 0
 
     // snow particles (pre-allocated, mutated in place)
@@ -230,7 +241,8 @@ class SantaRunGameView(
     private val snowVY = FloatArray(SNOW_FLAKES)
     private val snowVX = FloatArray(SNOW_FLAKES)
     private val snowR = FloatArray(SNOW_FLAKES)
-    private val snowA = IntArray(SNOW_FLAKES)
+    private val snowColor = IntArray(SNOW_FLAKES)
+    private val snowRnd = java.util.Random()
 
     init {
         setWillNotDraw(false)
@@ -272,12 +284,12 @@ class SantaRunGameView(
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        if (runBmps[0] == null) buildAssets(w, h)
+        if (!assetsLoaded || loadedSceneId != viewModel.selectedScene.value.id) {
+            buildAssets(w, h)
+        }
 
-        val metrics = SantaRunMetrics
-        val groundY = viewModel.selectedScene.value.groundNormalized * h
-
-        sceneryBmp?.let { bmp ->
+        val bmp = sceneryBmp
+        if (bmp != null && scenImageW > 0f) {
             var x = -(scenOffset % scenImageW)
             while (x < w) {
                 scenDrawRect.set(x, 0f, x + scenImageW, h)
@@ -290,18 +302,21 @@ class SantaRunGameView(
         drawShadow(canvas, w, h, groundY)
 
         // obstacles
-        for (o in viewModel.obstacles) {
+        val obstacles = viewModel.obstacles
+        for (i in obstacles.indices) {
+            val o = obstacles[i]
             val m = obsDraw[o.type]
-            val bmp = obsBmps[o.type] ?: continue
+            val obs = obsBmps[o.type] ?: continue
             val anchorX = o.x * w - m[3]
             val top = groundY - m[4]
-            glowBmps[o.type]?.let { glow ->
-                val pad = glowPads[o.type].toFloat()
+            val glow = glowBmps[o.type]
+            if (glow != null) {
+                val pad = m[1] * glowPadRatios[o.type]
                 dst.set(anchorX - pad, top - pad, anchorX + m[1] + pad, top + m[2] + pad)
                 canvas.drawBitmap(glow, null, dst, bmpPaint)
             }
             dst.set(anchorX, top, anchorX + m[1], top + m[2])
-            canvas.drawBitmap(bmp, null, dst, bmpPaint)
+            canvas.drawBitmap(obs, null, dst, bmpPaint)
         }
 
         // Santa
@@ -310,8 +325,7 @@ class SantaRunGameView(
 
         // snowfall
         for (i in 0 until SNOW_FLAKES) {
-            snowPaint.color = 0xFFFFFFFF.toInt()
-            snowPaint.alpha = snowA[i]
+            snowPaint.color = snowColor[i]
             canvas.drawCircle(snowX[i], snowY[i], snowR[i], snowPaint)
         }
         if (SHOW_COLLISION_DEBUG) drawDebugHitboxes(canvas, w, h, groundY)
@@ -320,10 +334,8 @@ class SantaRunGameView(
     private fun drawShadow(canvas: Canvas, w: Float, h: Float, groundY: Float) {
         val lift = viewModel.santaBottomH
         if (lift >= 0.34f) return        // at the jump apex the shadow is gone
-        val charW = SantaRunMetrics.SANTA_CHAR_H *
-            SantaRunMetrics.SANTA_CHAR_ASPECT * h
         val k = 1f - lift / 0.34f        // 1 on the ground, -> 0 at the apex
-        val halfW = charW * (0.40f + 0.25f * k)
+        val halfW = santaCharWidthPx * (0.40f + 0.25f * k)
         val halfH = h * 0.012f
         shadowPaint.color = 0xFF2A3A5F.toInt()
         shadowPaint.alpha = (44f * k).toInt()
@@ -370,56 +382,83 @@ class SantaRunGameView(
     }
 
     // ------------------------------------------------------------------
-    // Asset construction (decode + scale once per layout size)
+    // Asset construction (decode once; re-measure on layout changes)
     // ------------------------------------------------------------------
 
     private fun buildAssets(viewW: Float, viewH: Float) {
-        val santaCharH = SantaRunMetrics.SANTA_CHAR_H * viewH
-        val obsCharHs = floatArrayOf(
-            SantaRunMetrics.OBS_CHAR_H[0] * viewH,
-            SantaRunMetrics.OBS_CHAR_H[1] * viewH,
-            SantaRunMetrics.OBS_CHAR_H[2] * viewH
-        )
+        ensureAssetsLoaded()
 
-        rebuildRun(viewH, santaCharH)
-        rebuildJump(viewH, santaCharH)
-        rebuildLand(viewH, santaCharH)
-        rebuildObs(viewH, obsCharHs)
-        rebuildScenery(viewW, viewH)
+        val santaCharH = SantaRunMetrics.SANTA_CHAR_H * viewH
+        santaCharWidthPx = santaCharH * SantaRunMetrics.SANTA_CHAR_ASPECT
+        RUN_SPECS.forEachIndexed { i, spec -> fillDrawMetrics(runDraw[i], spec, santaCharH) }
+        JUMP_SPECS.forEachIndexed { i, spec -> fillDrawMetrics(jumpDraw[i], spec, santaCharH) }
+        fillDrawMetrics(landDraw, LAND_SPEC, santaCharH)
+
+        for (i in OBS_SPECS.indices) {
+            fillDrawMetrics(
+                obsDraw[i],
+                OBS_SPECS[i],
+                SantaRunMetrics.OBS_CHAR_H[i] * viewH
+            )
+        }
+
+        val scene = viewModel.selectedScene.value
+        backgroundSpeedMultiplier = scene.backgroundSpeedMultiplier
+        groundY = scene.groundNormalized * viewH
+        ensureSceneLoaded(scene, viewH)
+
+        popupPaint.textSize = viewH * 0.052f
+        popupPaint.setShadowLayer(viewH * 0.008f, 0f, 0f, 0xFF0A4D1A.toInt())
         initSnow(viewW, viewH)
     }
 
-    private fun rebuildRun(viewH: Float, santaCharH: Float) {
+    private fun ensureAssetsLoaded() {
+        if (assetsLoaded) return
+        assetsLoaded = true
+        val opts = BitmapFactory.Options().apply {
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inScaled = false
+        }
         RUN_SPECS.forEachIndexed { i, spec ->
-            runBmps[i]?.recycle()
-            runBmps[i] = scaleTo(spec, santaCharH)
-            fillDrawMetrics(runDraw[i], spec, santaCharH)
+            runBmps[i] = BitmapFactory.decodeResource(resources, spec.res, opts)
         }
-    }
-
-    private fun rebuildJump(viewH: Float, santaCharH: Float) {
         JUMP_SPECS.forEachIndexed { i, spec ->
-            jumpBmps[i]?.recycle()
-            jumpBmps[i] = scaleTo(spec, santaCharH)
-            fillDrawMetrics(jumpDraw[i], spec, santaCharH)
+            jumpBmps[i] = BitmapFactory.decodeResource(resources, spec.res, opts)
         }
-    }
-
-    private fun rebuildLand(viewH: Float, santaCharH: Float) {
-        landBmp?.recycle()
-        landBmp = scaleTo(LAND_SPEC, santaCharH)
-        fillDrawMetrics(landDraw, LAND_SPEC, santaCharH)
-    }
-
-    private fun rebuildObs(viewH: Float, obsCharHs: FloatArray) {
+        landBmp = BitmapFactory.decodeResource(resources, LAND_SPEC.res, opts)
         OBS_SPECS.forEachIndexed { i, spec ->
-            obsBmps[i]?.recycle()
-            glowBmps[i]?.recycle()
-            obsBmps[i] = scaleTo(spec, obsCharHs[i])
-            fillDrawMetrics(obsDraw[i], spec, obsCharHs[i])
-            glowPads[i] = (obsBmps[i]!!.width * 0.12f).toInt().coerceAtLeast(14)
-            glowBmps[i] = buildObstacleGlow(obsBmps[i]!!, glowPads[i])
+            val bmp = BitmapFactory.decodeResource(resources, spec.res, opts)
+            obsBmps[i] = bmp
+            if (bmp != null) {
+                val pad = (bmp.width * GLOW_PAD_FRACTION).toInt().coerceAtLeast(8)
+                glowPadRatios[i] = pad.toFloat() / bmp.width
+                glowBmps[i] = buildObstacleGlow(bmp, pad)
+            }
         }
+    }
+
+    private fun releaseAssets() {
+        for (i in runBmps.indices) {
+            runBmps[i]?.recycle()
+            runBmps[i] = null
+        }
+        for (i in jumpBmps.indices) {
+            jumpBmps[i]?.recycle()
+            jumpBmps[i] = null
+        }
+        landBmp?.recycle()
+        landBmp = null
+        for (i in obsBmps.indices) {
+            obsBmps[i]?.recycle()
+            obsBmps[i] = null
+            glowBmps[i]?.recycle()
+            glowBmps[i] = null
+        }
+        sceneryBmp?.recycle()
+        sceneryBmp = null
+        loadedSceneId = -1
+        scenImageW = 0f
+        assetsLoaded = false
     }
 
     private fun buildObstacleGlow(bitmap: Bitmap, pad: Int): Bitmap {
@@ -468,48 +507,41 @@ class SantaRunGameView(
         return out
     }
 
-    private fun scaleTo(spec: Spec, targetCharH: Float): Bitmap {
-        val s = targetCharH / spec.charH
-        val outW = (spec.imgW * s).toInt().coerceAtLeast(1)
-        val outH = (spec.imgH * s).toInt().coerceAtLeast(1)
-        val opts = BitmapFactory.Options().apply {
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-        val src = BitmapFactory.decodeResource(resources, spec.res, opts)
-        return if (outW == src.width && outH == src.height) {
-            src
-        } else {
-            Bitmap.createScaledBitmap(src, outW, outH, true).also {
-                if (it !== src) src.recycle()
-            }
-        }
-    }
-
     private fun fillDrawMetrics(out: FloatArray, spec: Spec, targetCharH: Float) {
-        val s = targetCharH / spec.charH
+        val charH = spec.charH * SOURCE_SCALE
+        val s = targetCharH / charH
         out[0] = s
-        out[1] = spec.imgW * s
-        out[2] = spec.imgH * s
-        out[3] = spec.cx * s              // image left -> character centre
-        out[4] = spec.b * s               // image top -> feet line
+        out[1] = spec.imgW * SOURCE_SCALE * s
+        out[2] = spec.imgH * SOURCE_SCALE * s
+        out[3] = spec.cx * SOURCE_SCALE * s   // image left -> character centre
+        out[4] = spec.b * SOURCE_SCALE * s    // image top -> feet line
     }
 
-    private fun rebuildScenery(viewW: Float, viewH: Float) {
+    private fun ensureSceneLoaded(scene: SantaRunSceneConfig, viewH: Float) {
+        if (sceneryBmp != null && loadedSceneId == scene.id) {
+            updateSceneMetrics(viewH)
+            return
+        }
         sceneryBmp?.recycle()
+        sceneryBmp = null
+
         val opts = BitmapFactory.Options().apply {
             inPreferredConfig = Bitmap.Config.RGB_565
+            inScaled = false
         }
-        val src = BitmapFactory.decodeResource(resources, viewModel.selectedScene.value.imageRes, opts)
-        val scale = viewH / SantaRunSceneConfig.IMAGE_HEIGHT.toFloat()
-        val loop = buildSeamAwareLoop(src)
-        val drawW = loop.width * scale
-        sceneryBmp = Bitmap.createScaledBitmap(
-            loop, drawW.toInt().coerceAtLeast(1), viewH.toInt().coerceAtLeast(1), true
-        )
-        scenImageW = drawW
-        scenDrawRect.set(0f, 0f, drawW, viewH)
-        loop.recycle()
-        src.recycle()
+        val src = BitmapFactory.decodeResource(resources, scene.imageRes, opts)
+        if (src != null) {
+            val loop = buildSeamAwareLoop(src)
+            src.recycle()
+            sceneryBmp = loop
+            loadedSceneId = scene.id
+        }
+        updateSceneMetrics(viewH)
+    }
+
+    private fun updateSceneMetrics(viewH: Float) {
+        val bmp = sceneryBmp ?: return
+        scenImageW = bmp.width * (viewH / SantaRunSceneConfig.IMAGE_HEIGHT.toFloat())
     }
 
     /**
@@ -559,7 +591,8 @@ class SantaRunGameView(
             snowVY[i] = (40f + rnd.nextFloat() * 80f) / 100f * viewH // 0.04..0.12 H/s
             snowVX[i] = (6f + rnd.nextFloat() * 14f)                 // px/s drift
             snowR[i] = 1.5f + rnd.nextFloat() * 2.5f
-            snowA[i] = 90 + rnd.nextInt(100)
+            val alpha = 90 + rnd.nextInt(100)
+            snowColor[i] = (alpha shl 24) or 0x00FFFFFF
         }
     }
 
@@ -568,15 +601,16 @@ class SantaRunGameView(
         if (h <= 0f) return
         val dt = deltaMs / 1000f
         val wind = viewModel.speedH * h * 0.04f * dt
+        val w = width.toFloat()
         for (i in 0 until SNOW_FLAKES) {
             snowY[i] += snowVY[i] * dt
             snowX[i] -= snowVX[i] * dt + wind
             if (snowY[i] > h + 6f) {
                 snowY[i] = -6f
-                snowX[i] = (Math.random() * width).toFloat()
+                snowX[i] = snowRnd.nextFloat() * w
             }
-            if (snowX[i] < -6f) snowX[i] += width
-            if (snowX[i] > width + 6f) snowX[i] -= width
+            if (snowX[i] < -6f) snowX[i] += w
+            if (snowX[i] > w + 6f) snowX[i] -= w
         }
     }
 
@@ -589,15 +623,14 @@ class SantaRunGameView(
     }
 
     private fun drawScorePopups(canvas: Canvas, w: Float, h: Float, groundY: Float) {
-        for (popup in scorePopups) {
+        for (i in scorePopups.indices) {
+            val popup = scorePopups[i]
             val progress = (popup.ageMs / 720f).coerceIn(0f, 1f)
             val rise = 0.075f * progress
             val alpha = (255f * (1f - progress)).toInt()
             val scale = 1f + 0.16f * (1f - (progress / 0.22f).coerceIn(0f, 1f))
             popupPaint.color = 0xFF39E85B.toInt()
             popupPaint.alpha = alpha
-            popupPaint.textSize = h * 0.052f
-            popupPaint.setShadowLayer(h * 0.008f, 0f, 0f, 0xFF0A4D1A.toInt())
             canvas.save()
             canvas.scale(scale, scale, popup.x * w, groundY - (popup.yAboveGround + rise) * h)
             canvas.drawText(
@@ -608,19 +641,17 @@ class SantaRunGameView(
             )
             canvas.restore()
         }
-        popupPaint.clearShadowLayer()
     }
 
     private fun advanceParallax(deltaMs: Float) {
         if (scenImageW <= 0f) return
         val worldPx = viewModel.speedH * height.toFloat() * deltaMs / 1000f
-        scenOffset += worldPx * viewModel.selectedScene.value.backgroundSpeedMultiplier *
-            1f
+        scenOffset += worldPx * backgroundSpeedMultiplier
         scenOffset %= scenImageW
     }
 
     // ------------------------------------------------------------------
-    // Lifecycle: loop start/stop mirroring BalloonPopGameView
+    // Lifecycle: loop start/stop
     // ------------------------------------------------------------------
 
     override fun onAttachedToWindow() {
@@ -637,6 +668,7 @@ class SantaRunGameView(
         jumpSoundReady = false
         scoreSoundId = 0
         scoreSoundReady = false
+        releaseAssets()
         super.onDetachedFromWindow()
     }
 
@@ -652,19 +684,35 @@ class SantaRunGameView(
         if (hasWindowFocus) startLoopIfNeeded() else stopLoop()
     }
 
+    private fun isPlaying(): Boolean {
+        val p = viewModel.phase.value
+        return p == SantaRunPhase.Running || p == SantaRunPhase.Jumping
+    }
+
     fun startLoopIfNeeded() {
-        // Deliberately NO phase gate: the loop is pure view-lifecycle (the
-        // callback simulates only while Running/Jumping, and idly redraws
-        // the frozen field otherwise). Starting from any phase means a
-        // GameOver -> Play Again or Paused -> Resume transition never needs
-        // to "restart" the loop, so the run can never end up frozen dead.
-        if (!isAttachedToWindow ||
-            !windowVisible ||
-            !windowFocused ||
-            loopRunning
-        ) return
+        if (!isAttachedToWindow || !windowVisible || !windowFocused) return
+        if (!isPlaying()) {
+            // A paused/game-over field only needs its frozen frame once.
+            invalidate()
+            return
+        }
+        if (loopRunning) return
         loopRunning = true
         choreographer.postFrameCallback(frameCallback)
+    }
+
+    /**
+     * Called by the Compose shell on every phase change. Pause/GameOver stop
+     * the chain, so Resume/Play Again must explicitly restart it. Idempotent:
+     * [startLoopIfNeeded]/[stopLoop] both guard against duplicate callbacks.
+     */
+    fun syncPlaybackLoop() {
+        if (isPlaying()) {
+            startLoopIfNeeded()
+        } else {
+            stopLoop()
+            invalidate()
+        }
     }
 
     private fun stopLoop() {
